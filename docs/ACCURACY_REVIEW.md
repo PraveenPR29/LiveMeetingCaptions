@@ -217,3 +217,19 @@ line, ~70% of lines checked. Conclusion: **no clear accuracy gain on these sets*
 `benchmarks/compare_apps.py` (WER, CER, terms, numbers, proper nouns, sentence completeness, per language,
 latency). **No comparison has been run** - it needs recordings with Teams / Meet / Zoom / Windows Live Captions
 transcripts, so no claim about relative accuracy is made.
+
+## 11. Audio isolation round: sources, nearby voices, echo, overlap (branch `audio-isolation`)
+
+| Problem | Root cause (confirmed) | Change | Measured |
+|---|---|---|---|
+| Browser videos / ads in the captions | "Meeting audio" = loopback of the whole speaker output | Optional **app-only capture** (Windows process loopback, `process_loopback.py`) of the meeting apps | Inaudible test tone: target app captured (RMS 0.00211 as played), another process 0.000000 at the same time. Limitation: a browser is one app (Meet + a video in another tab of the same browser are not separable) |
+| Remote speech duplicated as "You" | Microphone hears the loudspeakers; v1.x only compared words | **Echo detection** on the audio: spectral-shape correlation of mic vs meeting audio at 0–500 ms delay (`diagnostics.echo_score`) | Real speech through simulated loudspeaker + room: echo ≥ 0.3 in 96–98%; unrelated speech 0% (4–8 s), 2% (2 s). Score ≥ 0.6 → dropped; 0.3–0.6 dropped only if the words match; otherwise kept and marked "⚠ echo" |
+| Nearby people captioned as "You" | Mic accepts any voice | **"My voice"** (15 s enrolment, WeSpeaker) → mic lines "You" / "Nearby voice" (label or hide) | 4 real speakers: user accepted 98.9%, others rejected 100% (small sample); user + nearby person at −6 dB: 65% recognised as user → middle band marked "⚠ overlap" |
+| Nearby talker mixed into your words | Single mic, overlapping voices | Optional **GTCRN** enhancement (off by default) | Kili WER: nearby talker 58.9% → 47.2%; but clean 19.4 → 21.1, noise 44.0 → 56.6, far-field 29.0 → 31.2 → off by default. Wiener worse everywhere |
+| No way to diagnose a user's setup | – | **Audio check** (6 scenarios: levels, noise floor, SNR, clipping, speech %, overlap, echo, advice) + optional **Save meeting audio** per source | Real 3 s check on this PC: both sources recorded, metrics produced |
+
+Not done / limitations: separating two voices that overlap on one microphone (speech separation) is not
+solved – overlaps are flagged, not separated; true acoustic echo cancellation (double talk) needs a native AEC
+that Smart App Control blocks; overlap of two remote speakers in the meeting audio is not detected; the own-voice
+thresholds come from 4 public speakers – verify with your team's voices (audio check + recordings).
+Recognition-accuracy claims for these changes on real meetings remain **pending** recordings.

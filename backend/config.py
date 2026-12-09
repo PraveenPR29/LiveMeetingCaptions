@@ -40,6 +40,7 @@ DEFAULTS = {
     "meeting_apps": "Teams.exe, ms-teams.exe, Zoom.exe, Webex.exe, chrome.exe, msedge.exe, firefox.exe, Slack.exe",
     "nearby_voices": "label",    # microphone, once "My voice" is recorded: label | hide | off
     "save_audio": False,         # keep the raw audio of each source (diagnosis; stays on this PC)
+    "mic_enhance": False,        # GTCRN on the mic: helped only with a nearby talker, hurt otherwise (enhance.py)
     # names / technical terms: boosted in decoding only when actually spoken (Parakeet), prompt for Whisper
     "custom_words": "MT5, MetaTrader, PostgreSQL, Python, API, Redis, WebSocket, Kubernetes, Forex, Leverage, "
                     "Margin, Liquidity, Commission, Withdrawal, Deposit",

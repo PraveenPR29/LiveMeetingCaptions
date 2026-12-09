@@ -23,7 +23,7 @@
     "extraResources": [
       { "from": "../dist-staging/python", "to": "python", "filter": ["**/*"] },
       { "from": "../dist-staging/ollama", "to": "ollama", "filter": ["**/*"] },
-      { "from": "../backend", "to": "backend", "filter": ["*.py", "silero_vad.onnx"] }
+      { "from": "../backend", "to": "backend", "filter": ["*.py", "silero_vad.onnx", "gtcrn_simple.onnx"] }
     ],
     "win": {
       "target": [{ "target": "dir", "arch": ["x64"] }],

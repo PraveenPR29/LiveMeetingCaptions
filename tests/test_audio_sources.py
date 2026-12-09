@@ -92,6 +92,21 @@ class VoiceGate(unittest.TestCase):
         self.assertNotIn("nearby", s.meeting["lines"][0])
 
 
+class Enhancement(unittest.TestCase):
+    def test_gtcrn_keeps_length_and_reduces_noise(self):
+        import enhance
+        if not enhance.MODEL.exists():
+            self.skipTest("gtcrn model not present")
+        g = enhance.GTCRN()
+        rng = np.random.default_rng(0)
+        x = tone_speech(2.0, level=0.1) + (rng.standard_normal(2 * SR) * 0.03).astype(np.float32)
+        y = g(x)
+        self.assertEqual(len(y), len(x))
+        self.assertTrue(np.isfinite(y).all())
+        quiet = (rng.standard_normal(SR) * 0.03).astype(np.float32)
+        self.assertLess(float(np.sqrt(np.mean(g(quiet) ** 2))), 0.03)      # pure noise is attenuated
+
+
 class Diagnostics(unittest.TestCase):
     def test_metrics_and_advice(self):
         quiet = (np.random.default_rng(0).standard_normal(SR * 4) * 0.0005).astype(np.float32)

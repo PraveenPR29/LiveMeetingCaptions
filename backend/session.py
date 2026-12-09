@@ -560,6 +560,15 @@ class Session:
                     flags["nearby"] = True
                 elif who == "uncertain":
                     flags["overlap"] = True              # other voices at the same time: treat words with care
+        if source == "mic" and s.get("mic_enhance"):      # optional: GTCRN against people talking nearby
+            try:
+                if getattr(self, "_gtcrn", None) is None:
+                    import enhance
+                    self._gtcrn = enhance.GTCRN()
+                audio = self._gtcrn(audio)
+                flags["enhanced"] = True
+            except Exception as e:
+                self._warn_once("enhance", f"Microphone enhancement unavailable: {e}")
         audio = self._level(audio)
         sid = self._speaker_for(source, audio)
         if source == "mic" and "voice_match" in flags:
