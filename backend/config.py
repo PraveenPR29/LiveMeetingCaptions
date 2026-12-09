@@ -29,7 +29,8 @@ DEFAULTS = {
     "languages": "en,ta",        # meeting languages: what "Auto" may recognise (English first). Only en/ta ->
                                  # Parakeet handles both directly; others -> spoken-language detection decides
     "source": "both",            # both | system | mic
-    "translate": False,          # also show an English translation of non-English speech
+    "translate": False,          # also show an English translation of non-English speech (never replaces it)
+    "numbers_as_digits": True,   # show spoken numbers as digits: "four point five percent" -> "4.5%"
     # names / technical terms: boosted in decoding only when actually spoken (Parakeet), prompt for Whisper
     "custom_words": "MT5, MetaTrader, PostgreSQL, Python, API, Redis, WebSocket, Kubernetes, Forex, Leverage, "
                     "Margin, Liquidity, Commission, Withdrawal, Deposit",

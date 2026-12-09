@@ -31,6 +31,7 @@ import numpy as np
 from audio_capture import AudioCapture, SAMPLE_RATE
 from config import MODELS_DIR, TRANSCRIPTS_DIR
 from context_bias import parse_custom_words
+from itn import numbers_to_digits
 from speakers import SpeakerEncoder, SpeakerTracker, VoiceProfiles
 import indic
 import parakeet
@@ -419,6 +420,11 @@ class Session:
             allowed = None if s["language"] == "any" else meeting_languages(s)
             res = eng.decode(enc, language=wl, prompt=", ".join(words), allowed=allowed)
         res["engine"] = key
+        if isinstance(eng, parakeet.ParakeetONNX) and s.get("numbers_as_digits", True):
+            shown = numbers_to_digits(res["text"])        # "four point five percent" -> "4.5%"
+            if shown != res["text"]:
+                res.setdefault("raw_text", res["text"])   # the model's own words stay available
+                res["text"] = shown
         junk = self._junk_reason(res, eng)
         if junk:
             return {**res, "text": "", "dropped": junk}

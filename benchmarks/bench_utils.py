@@ -100,17 +100,78 @@ FILLERS = {"uh", "um", "hmm", "mm", "mhm", "ah", "er", "erm", "uhm", "huh", "hm"
 _PUNCT = re.compile(r"[^\w\s']", re.UNICODE)
 
 
-def normalize(text, language="en", drop_fillers=True):
+_ONES = {w: i for i, w in enumerate("zero one two three four five six seven eight nine ten eleven twelve thirteen "
+                                    "fourteen fifteen sixteen seventeen eighteen nineteen".split())}
+_TENS = {w: 10 * (i + 2) for i, w in enumerate("twenty thirty forty fifty sixty seventy eighty ninety".split())}
+_SCALES = {"hundred": 100, "thousand": 1000, "million": 10 ** 6, "billion": 10 ** 9, "trillion": 10 ** 12}
+
+
+def _words_to_numbers(words):
+    """English number words -> digits for scoring: 'forty two point five' -> '42.5', 'seventeen billion' ->
+    '17 billion' (scale words after a number stay words so '$17 billion' and 'seventeen billion' agree)."""
+    out, i = [], 0
+    while i < len(words):
+        w = words[i]
+        if w in _ONES or w in _TENS:
+            total, cur, j = 0, 0, i
+            while j < len(words) and (words[j] in _ONES or words[j] in _TENS or words[j] == "hundred"
+                                      or (words[j] == "and" and j + 1 < len(words) and words[j + 1] in _ONES | _TENS.keys())):
+                v = words[j]
+                if cur >= 10 and words[j - 1] != "hundred" and (v in _TENS or _ONES.get(v, 0) >= 10):
+                    cur = cur * 100 + (_TENS.get(v) or _ONES[v])        # years: "twenty twenty one" -> 2021
+                elif v in _ONES:
+                    cur += _ONES[v]
+                elif v in _TENS:
+                    cur += _TENS[v]
+                elif v == "hundred":
+                    cur = max(cur, 1) * 100
+                j += 1
+            # "two thousand three hundred" -> 2300; "seventeen billion" (nothing after) stays "17 billion"
+            while (j + 1 < len(words) and words[j] in ("thousand", "million", "billion")
+                   and (words[j + 1] in _ONES or words[j + 1] in _TENS)):
+                total += max(cur, 1) * _SCALES[words[j]]
+                cur, j = 0, j + 1
+                while j < len(words) and (words[j] in _ONES or words[j] in _TENS or words[j] == "hundred"):
+                    v = words[j]
+                    cur = cur + _ONES[v] if v in _ONES else cur + _TENS[v] if v in _TENS else max(cur, 1) * 100
+                    j += 1
+            num = str(total + cur)
+            if j + 1 < len(words) and words[j] == "point" and words[j + 1] in _ONES:
+                dec, j = "", j + 1
+                while j < len(words) and words[j] in _ONES and _ONES[words[j]] < 10:
+                    dec += str(_ONES[words[j]])
+                    j += 1
+                num += "." + dec
+            out.append(num)
+            i = j
+        else:
+            out.append(w)
+            i += 1
+    return out
+
+
+def normalize(text, language="en", drop_fillers=True, numbers=True):
     """Scoring normalisation (applied to reference and hypothesis alike): Unicode NFC, lower case,
-    punctuation removed, whitespace collapsed; English fillers (uh, um...) removed."""
+    punctuation removed, whitespace collapsed; English: fillers (uh, um...) removed and numbers written as digits
+    ('seventeen' = '17', '$17' = '17', '5%' = '5 percent'), so number FORMATTING is not counted as an error."""
     t = unicodedata.normalize("NFC", text or "")
     t = t.replace("’", "'").replace("‘", "'")
     t = t.lower()
+    if numbers and language == "en":
+        t = re.sub(r"(?<=\d),(?=\d{3})", "", t)                 # 1,000 -> 1000
+        t = t.replace("%", " percent").replace("$", " ")
+        t = re.sub(r"(\d)\.(?!\d)", r"\1 ", t)                   # "17." end of sentence
+        t = re.sub(r"(?<=\d)-(?=[a-z])", " ", t)
+        t = re.sub(r"\b(\d+)(st|nd|rd|th)\b", r"\1", t)
+    t = re.sub(r"(?<=\d)\.(?=\d)", "decimalpoint", t)          # keep decimal points through punctuation removal
     t = _PUNCT.sub(" ", t)
+    t = t.replace("decimalpoint", ".")
     t = re.sub(r"(?<!\w)'|'(?!\w)", " ", t)          # quotes, keep don't / it's
     words = t.split()
     if drop_fillers and language == "en":
         words = [w for w in words if w not in FILLERS]
+    if numbers and language == "en":
+        words = _words_to_numbers(words)
     return " ".join(words)
 
 
