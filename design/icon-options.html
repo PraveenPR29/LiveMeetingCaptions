@@ -1,0 +1,164 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Icon Options</title>
+<style>
+  :root{--bg:#eef1f6;--card:#fff;--text:#14171f;--muted:#5d667a;--line:#dde2ea;--accent:#4f8cff}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--text);font:15px/1.5 "Segoe UI",system-ui,sans-serif;padding:28px 16px 48px}
+  main{max-width:1100px;margin:0 auto}
+  h1{margin:0 0 4px;font-size:26px}
+  .sub{color:var(--muted);margin:0 0 24px}
+  .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:16px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px;display:flex;flex-direction:column;gap:14px}
+  .card.rec{border:2px solid var(--accent);box-shadow:0 6px 24px #4f8cff22}
+  .tag{align-self:flex-start;font-size:11px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;background:var(--accent);color:#fff;border-radius:99px;padding:2px 9px}
+  .hero{display:grid;place-items:center;height:170px;border-radius:12px;background:linear-gradient(135deg,#f6f8fc,#e9eef7)}
+  .hero svg{width:140px;height:140px;filter:drop-shadow(0 8px 16px #0002)}
+  h2{margin:0;font-size:18px}
+  p{margin:0;color:var(--muted);font-size:14px}
+  .sizes{display:flex;gap:10px;align-items:flex-end;padding:10px;border-radius:10px}
+  .sizes.light{background:#f3f4f6}
+  .sizes.dark{background:#1b1e25}
+  .sizes span{font-size:10px;color:#8b93a7;display:block;text-align:center;margin-top:2px}
+  .tab{display:flex;align-items:center;gap:7px;background:#dee3ea;border-radius:8px 8px 0 0;padding:6px 10px;font-size:12px;color:#333;width:max-content}
+  .tab svg{width:16px;height:16px}
+  .taskbar{display:flex;gap:6px;align-items:center;background:#202020;border-radius:8px;padding:6px 10px}
+  .taskbar .slot{width:36px;height:36px;border-radius:6px;display:grid;place-items:center}
+  .taskbar .slot.me{background:#ffffff1a;position:relative}
+  .taskbar .slot.me::after{content:"";position:absolute;bottom:1px;width:14px;height:3px;border-radius:2px;background:#60cdff}
+  .taskbar svg{width:24px;height:24px}
+  .ghost{width:24px;height:24px;border-radius:5px;background:#ffffff26}
+  .why{background:#fff;border:1px solid var(--line);border-radius:16px;padding:18px 20px;margin-top:20px}
+  .why h3{margin:0 0 8px}
+  .why li{margin:4px 0}
+</style>
+</head>
+<body>
+<main>
+  <h1>App icon &amp; favicon options: Live Meeting Captions</h1>
+  <p class="sub">Each option is shown large, at taskbar size, and at 16 px (browser tab / favicon) on light and dark backgrounds.</p>
+
+  <!-- reusable symbols -->
+  <svg width="0" height="0" style="position:absolute">
+    <defs>
+      <linearGradient id="gBlue" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#5b9cff"/><stop offset="1" stop-color="#2f5bd8"/></linearGradient>
+      <linearGradient id="gDark" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#1f2533"/><stop offset="1" stop-color="#0f1115"/></linearGradient>
+      <linearGradient id="gWave" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#17c3b2"/><stop offset="1" stop-color="#4f8cff"/></linearGradient>
+      <linearGradient id="gTeal" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#20c9b6"/><stop offset="1" stop-color="#2f6fe0"/></linearGradient>
+    </defs>
+
+    <!-- 1. Caption Bubble -->
+    <symbol id="i1" viewBox="0 0 256 256">
+      <rect x="8" y="8" width="240" height="240" rx="56" fill="url(#gBlue)"/>
+      <path d="M62 70h124a22 22 0 0 1 22 22v70a22 22 0 0 1-22 22h-70l-42 34v-34h-12a22 22 0 0 1-22-22V92a22 22 0 0 1 22-22z" fill="#fff"/>
+      <rect x="70" y="104" width="112" height="18" rx="9" fill="#2f5bd8"/>
+      <rect x="70" y="136" width="74" height="18" rx="9" fill="#2f5bd8" opacity=".5"/>
+      <circle cx="196" cy="70" r="24" fill="#ff4d5e" stroke="#fff" stroke-width="10"/>
+    </symbol>
+    <symbol id="i1s" viewBox="0 0 16 16">
+      <rect width="16" height="16" rx="3.5" fill="#3b6fe6"/>
+      <path d="M3.5 4h9a1 1 0 0 1 1 1v5a1 1 0 0 1-1 1H7l-2.5 2v-2h-1a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1z" fill="#fff"/>
+      <rect x="4.5" y="6.5" width="7" height="1.6" rx=".8" fill="#2f5bd8"/>
+      <circle cx="13" cy="3" r="2.4" fill="#ff4d5e" stroke="#fff" stroke-width=".9"/>
+    </symbol>
+
+    <!-- 2. Voice to Text -->
+    <symbol id="i2" viewBox="0 0 256 256">
+      <rect x="8" y="8" width="240" height="240" rx="56" fill="url(#gDark)"/>
+      <rect x="44" y="110" width="16" height="36" rx="8" fill="url(#gWave)"/>
+      <rect x="68" y="80" width="16" height="96" rx="8" fill="url(#gWave)"/>
+      <rect x="92" y="96" width="16" height="64" rx="8" fill="url(#gWave)"/>
+      <rect x="116" y="66" width="16" height="124" rx="8" fill="url(#gWave)"/>
+      <rect x="148" y="90" width="66" height="16" rx="8" fill="#fff"/>
+      <rect x="148" y="120" width="50" height="16" rx="8" fill="#fff" opacity=".8"/>
+      <rect x="148" y="150" width="60" height="16" rx="8" fill="#fff" opacity=".6"/>
+    </symbol>
+    <symbol id="i2s" viewBox="0 0 16 16">
+      <rect width="16" height="16" rx="3.5" fill="#151922"/>
+      <rect x="2.5" y="6.5" width="1.6" height="3" rx=".8" fill="#17c3b2"/>
+      <rect x="5" y="4" width="1.6" height="8" rx=".8" fill="#2fb0c8"/>
+      <rect x="7.5" y="5.5" width="1.6" height="5" rx=".8" fill="#4f8cff"/>
+      <rect x="10.2" y="5.5" width="3.6" height="1.6" rx=".8" fill="#fff"/>
+      <rect x="10.2" y="8.9" width="2.6" height="1.6" rx=".8" fill="#fff" opacity=".75"/>
+    </symbol>
+
+    <!-- 3. Subtitle Screen -->
+    <symbol id="i3" viewBox="0 0 256 256">
+      <rect x="8" y="8" width="240" height="240" rx="56" fill="url(#gTeal)"/>
+      <rect x="40" y="56" width="176" height="128" rx="18" fill="#0f1a2e"/>
+      <rect x="40" y="56" width="176" height="128" rx="18" fill="none" stroke="#fff" stroke-width="10"/>
+      <rect x="62" y="130" width="132" height="16" rx="8" fill="#fff"/>
+      <rect x="84" y="154" width="88" height="14" rx="7" fill="#fff" opacity=".65"/>
+      <circle cx="68" cy="84" r="10" fill="#ff4d5e"/>
+      <rect x="104" y="196" width="48" height="12" rx="6" fill="#fff"/>
+    </symbol>
+    <symbol id="i3s" viewBox="0 0 16 16">
+      <rect width="16" height="16" rx="3.5" fill="#2596c8"/>
+      <rect x="2" y="3" width="12" height="9" rx="1.6" fill="#0f1a2e" stroke="#fff" stroke-width="1"/>
+      <rect x="4" y="8.2" width="8" height="1.7" rx=".85" fill="#fff"/>
+      <circle cx="4.4" cy="5.2" r="1.1" fill="#ff4d5e"/>
+      <rect x="6" y="13" width="4" height="1.4" rx=".7" fill="#fff"/>
+    </symbol>
+
+    <!-- 4. Two Speakers -->
+    <symbol id="i4" viewBox="0 0 256 256">
+      <rect x="8" y="8" width="240" height="240" rx="56" fill="#f4f6fb"/>
+      <path d="M42 56h108a18 18 0 0 1 18 18v52a18 18 0 0 1-18 18H90l-32 26v-26H42a18 18 0 0 1-18-18V74a18 18 0 0 1 18-18z" fill="#4f8cff"/>
+      <rect x="44" y="84" width="86" height="13" rx="6.5" fill="#fff"/>
+      <rect x="44" y="106" width="58" height="13" rx="6.5" fill="#fff" opacity=".75"/>
+      <path d="M214 112H118a18 18 0 0 0-18 18v52a18 18 0 0 0 18 18h58l32 26v-26h6a18 18 0 0 0 18-18v-52a18 18 0 0 0-18-18z" fill="#f5a524"/>
+      <rect x="120" y="140" width="86" height="13" rx="6.5" fill="#fff"/>
+      <rect x="120" y="162" width="58" height="13" rx="6.5" fill="#fff" opacity=".75"/>
+    </symbol>
+    <symbol id="i4s" viewBox="0 0 16 16">
+      <rect width="16" height="16" rx="3.5" fill="#f4f6fb"/>
+      <path d="M2.5 2.5h7a1 1 0 0 1 1 1v3.5a1 1 0 0 1-1 1H5.5l-2 1.6V8h-1a1 1 0 0 1-1-1V3.5a1 1 0 0 1 1-1z" fill="#4f8cff"/>
+      <path d="M13.5 7.5h-6a1 1 0 0 0-1 1V12a1 1 0 0 0 1 1h3.5l2 1.6V13a1 1 0 0 0 1-1V8.5a1 1 0 0 0-1-1z" fill="#f5a524"/>
+    </symbol>
+  </defs>
+  </svg>
+
+  <div class="grid" id="grid"></div>
+
+  <div class="why">
+    <h3>My recommendation: ① Caption Bubble</h3>
+    <ul>
+      <li><b>Instantly says what the app does:</b> a speech bubble with text lines reads as "captions / transcript" with no explanation.</li>
+      <li><b>The red dot = "live"</b>, the same red as the recording dot in the app, so it ties into the UI.</li>
+      <li><b>Still readable at 16 px:</b> a white bubble on blue keeps its shape in a browser tab or system tray, where fine detail disappears.</li>
+      <li><b>Matches the app's blue accent</b> (#4f8cff) and stands out on both light and dark taskbars.</li>
+    </ul>
+    <p>Runner-up: ③ Subtitle Screen, if you want to highlight the subtitle-bar feature. ② works best on dark backgrounds; ④ highlights speaker names but loses detail at 16 px.</p>
+  </div>
+</main>
+
+<script>
+const OPTIONS = [
+  { id: 1, name: 'Caption Bubble', rec: true,
+    desc: 'Speech bubble with caption lines and a red "live" dot. The clearest meaning at every size.' },
+  { id: 2, name: 'Voice → Text',
+    desc: 'Sound wave turning into lines of text on a dark tile: shows speech being converted to text. Modern, techy.' },
+  { id: 3, name: 'Subtitle Screen',
+    desc: 'A screen with subtitles at the bottom and a red live dot. Highlights the movie-style subtitle bar.' },
+  { id: 4, name: 'Two Speakers',
+    desc: 'Two conversation bubbles in the speaker colours (blue and orange). Highlights speaker names and dialogue.' },
+];
+const use = (id, size) => `<svg width="${size}" height="${size}"><use href="#${id}"/></svg>`;
+const fav = o => size => use(size <= 16 ? `i${o.id}s` : `i${o.id}`, size);
+document.getElementById('grid').innerHTML = OPTIONS.map(o => `
+  <div class="card ${o.rec ? 'rec' : ''}">
+    ${o.rec ? '<span class="tag">Recommended</span>' : ''}
+    <div class="hero">${use('i' + o.id, 140)}</div>
+    <h2>${o.id}. ${o.name}</h2>
+    <p>${o.desc}</p>
+    <div class="sizes light">${[64, 32, 16].map(s => `<div>${fav(o)(s)}<span>${s}px</span></div>`).join('')}</div>
+    <div class="sizes dark">${[64, 32, 16].map(s => `<div>${fav(o)(s)}<span>${s}px</span></div>`).join('')}</div>
+    <div class="tab">${use('i' + o.id + 's', 16)} Live Captions</div>
+    <div class="taskbar"><div class="slot"><div class="ghost"></div></div><div class="slot me">${use('i' + o.id, 24)}</div><div class="slot"><div class="ghost"></div></div></div>
+  </div>`).join('');
+</script>
+</body>
+</html>

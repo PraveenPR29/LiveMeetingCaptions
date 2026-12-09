@@ -1,0 +1,7 @@
+onnxruntime
+tokenizers
+huggingface_hub
+soundcard>=0.4.3
+numpy
+fastapi
+uvicorn[standard]

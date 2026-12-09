@@ -1,0 +1,17 @@
+dist/
+dist-staging/
+app.log
+voices.json
+backend/.venv/
+app/node_modules/
+models/
+transcripts/
+settings.json
+backend.log
+__pycache__/
+*.tmp
+
+*.zip
+*.log
+design/node_modules/
+

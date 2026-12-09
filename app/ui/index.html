@@ -1,0 +1,193 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'self' ws://127.0.0.1:8765; style-src 'self' 'unsafe-inline'; img-src 'self' data:">
+<title>Live Meeting Captions</title>
+<link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
+<link rel="icon" type="image/png" sizes="16x16" href="favicon-16.png">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="titlebar">
+  <img class="logo" src="favicon-32.png" alt="" width="18" height="18">
+  <b class="appname">Live Captions</b>
+  <span class="dot" id="dot" title="Recording status"></span>
+  <span class="badge" id="langBadge">Auto</span>
+  <span class="timer" id="timer">00:00:00</span>
+  <button id="barBtn" class="modebtn" title="Switch to subtitle mode: movie-style captions at the bottom of the screen (Ctrl+Alt+T)">
+    <svg width="15" height="12" viewBox="0 0 15 12" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true">
+      <rect x=".7" y=".7" width="13.6" height="10.6" rx="2"/><path d="M3.5 7.4h5M10 7.4h1.5M3.5 9.2h3.5" stroke-linecap="round"/></svg>
+    <span>Subtitles</span></button>
+  <div class="winbtns">
+    <button id="pinBtn" class="ghost on" title="Always on top">📌</button>
+    <button id="minBtn" class="ghost wctl" title="Minimize" aria-label="Minimize">
+      <svg width="10" height="10" viewBox="0 0 10 10" aria-hidden="true"><path d="M0 5h10" stroke="currentColor" stroke-width="1"/></svg></button>
+    <button id="maxBtn" class="ghost wctl" title="Maximize" aria-label="Maximize">
+      <svg class="i-max" width="10" height="10" viewBox="0 0 10 10" aria-hidden="true"><rect x=".5" y=".5" width="9" height="9" rx="1" fill="none" stroke="currentColor" stroke-width="1"/></svg>
+      <svg class="i-restore" width="10" height="10" viewBox="0 0 10 10" aria-hidden="true"><rect x=".5" y="2.5" width="7" height="7" rx="1" fill="none" stroke="currentColor" stroke-width="1"/><path d="M2.5 2.5V1.5a1 1 0 0 1 1-1h5a1 1 0 0 1 1 1v5a1 1 0 0 1-1 1h-1" fill="none" stroke="currentColor" stroke-width="1"/></svg></button>
+    <button id="closeBtn" class="ghost wctl close" title="Close" aria-label="Close">
+      <svg width="10" height="10" viewBox="0 0 10 10" aria-hidden="true"><path d="M.5.5l9 9M9.5.5l-9 9" stroke="currentColor" stroke-width="1"/></svg></button>
+  </div>
+</header>
+
+<nav class="tabs">
+  <button class="tab active" data-tab="live">Live</button>
+  <button class="tab" data-tab="history">History</button>
+  <button class="tab" data-tab="settings">Settings</button>
+  <span class="status" id="status">Starting…</span>
+</nav>
+
+<!-- ================= LIVE ================= -->
+<section id="tab-live" class="panel active">
+  <div class="banner hidden" id="detectBanner">
+    <span id="detectText">Meeting detected</span>
+    <button class="primary small" id="detectStart">Start captions</button>
+    <button class="ghost small" id="detectDismiss">✕</button>
+  </div>
+
+  <div class="controls">
+    <button class="primary" id="startBtn">● Start</button>
+    <select id="lang" title="Spoken language"></select>
+    <select id="source" title="Audio source">
+      <option value="both">🔊+🎤 Both</option>
+      <option value="system">🔊 Meeting audio</option>
+      <option value="mic">🎤 My mic</option>
+    </select>
+    <label class="toggle" title="Show English translation under non-English speech"><input type="checkbox" id="translate"> Translate→EN</label>
+    <button id="bookmarkBtn" title="Bookmark this moment (Ctrl+Alt+B)" disabled>⭐</button>
+    <button id="assistBtn" title="Ask the meeting / Catch me up (Ctrl+Alt+A)">💬 Ask</button>
+  </div>
+  <div class="meters" id="meters">
+    <span>🔊</span><div class="meter"><i id="lvl-system"></i></div>
+    <span>🎤</span><div class="meter"><i id="lvl-mic"></i></div>
+  </div>
+
+  <div class="speakers hidden" id="liveSpeakers"></div>
+  <div class="summary hidden" id="summaryBox"></div>
+
+  <div class="captions" id="caps">
+    <div class="empty" id="empty">
+      <p>Join your Meet, Teams, or Zoom call and press <b>● Start</b>.</p>
+      <p class="muted">Ctrl+Alt+S start/stop · Ctrl+Alt+B bookmark · Ctrl+Alt+A ask · Ctrl+Alt+T subtitle bar · Ctrl+Alt+C show/hide</p>
+    </div>
+  </div>
+
+  <div class="assist hidden" id="liveAssist"></div>
+
+  <footer class="foot">
+    <button id="copyBtn" title="Copy full transcript">📋 Copy</button>
+    <select id="exportFmt" title="Export format">
+      <option value="docx">Word (.docx)</option><option value="txt">Text (.txt)</option>
+      <option value="md">Markdown (.md)</option><option value="srt">Subtitles (.srt)</option><option value="json">JSON</option>
+    </select>
+    <button id="exportBtn">⬇ Export</button>
+    <button id="summaryBtn" title="AI summary, decisions & action items">✨ Summary</button>
+    <span class="sp"></span>
+    <small id="stats">0 lines</small>
+  </footer>
+</section>
+
+<!-- ================= HISTORY ================= -->
+<section id="tab-history" class="panel">
+  <div class="controls">
+    <input id="searchBox" type="search" placeholder="Search all meetings… e.g. deadline" autocomplete="off">
+    <button id="folderBtn" title="Open transcripts folder">📁</button>
+  </div>
+  <div class="list" id="historyList"></div>
+  <div class="detail hidden" id="detail">
+    <div class="controls">
+      <button id="backBtn">← Back</button>
+      <input id="detailTitle" class="titleinput">
+      <button id="deleteBtn" class="danger" title="Delete meeting">🗑</button>
+    </div>
+    <div class="controls">
+      <button id="dCopy">📋 Copy</button>
+      <select id="dFmt"><option value="docx">Word</option><option value="txt">Text</option><option value="md">Markdown</option><option value="srt">SRT</option><option value="json">JSON</option></select>
+      <button id="dExport">⬇ Export</button>
+      <button id="dSummary">✨ Summary</button>
+      <button id="dAssistBtn">💬 Ask</button>
+      <label class="toggle"><input type="checkbox" id="dOnlyStars"> ⭐ only</label>
+    </div>
+    <div class="speakers hidden" id="dSpeakers"></div>
+    <div class="summary hidden" id="dSummaryBox"></div>
+    <div class="captions" id="dCaps"></div>
+    <div class="assist hidden" id="historyAssist"></div>
+  </div>
+</section>
+
+<!-- ================= SETTINGS ================= -->
+<section id="tab-settings" class="panel">
+  <form class="settings" id="settingsForm">
+    <h3>Speech recognition</h3>
+    <label>Speech model <select name="model">
+      <option value="tamil-english">Tamil + English: Parakeet (recommended, fast and accurate, handles mixed Tamil–English)</option>
+      <option value="large-v3-turbo">All languages: Whisper Large v3 Turbo (Hindi, Telugu… slower)</option>
+      <option value="small">All languages, fast: Whisper Small (older PCs, less accurate)</option>
+      <option value="base">All languages, fastest: Whisper Base (lowest accuracy)</option>
+    </select></label>
+    <p class="muted">This model is used for "Auto: Tamil + English", Tamil and English. When you pick another language in
+      the language box on the Live tab, the app uses the best model for it automatically: AI4Bharat models for Hindi,
+      Telugu, Kannada, Malayalam, Bengali, Marathi, Gujarati and Punjabi (137 MB each, downloaded the first time), and
+      Whisper Large v3 Turbo for all other languages.</p>
+    <label>Custom words (names, products, jargon)
+      <input name="custom_words" placeholder="e.g. Finnovic, Ravi, UPI, Kubernetes"></label>
+
+    <h3>Speakers 👥</h3>
+    <label class="check"><input type="checkbox" name="speaker_names"> Tell speakers apart (Speaker 1, Speaker 2…)</label>
+    <label class="check"><input type="checkbox" name="remember_voices"> Remember voices I name, for future meetings</label>
+    <p class="muted">Click any speaker name to rename it. Voice prints are stored only on this PC (voices.json).</p>
+    <div id="voicesList" class="voices"></div>
+
+    <h3>Alerts 🔔</h3>
+    <label>Alert me when these words are spoken (your name, keywords; comma separated)
+      <input name="alert_keywords" placeholder="e.g. Ravi, deadline, urgent, any questions"></label>
+    <label class="check"><input type="checkbox" id="alertSound"> Play a sound on alerts</label>
+
+    <h3>Meeting detection</h3>
+    <label class="check"><input type="checkbox" name="auto_detect"> Detect when Meet / Teams / Zoom starts using the mic</label>
+    <label class="check"><input type="checkbox" name="auto_start"> Start captions automatically (otherwise ask me)</label>
+
+    <h3>Window</h3>
+    <label class="check"><input type="checkbox" name="hide_from_screen_share"> Hide this window when I share my screen</label>
+    <label>Caption text size <input type="range" id="fontSize" min="12" max="34" step="1"></label>
+    <label>Window opacity <input type="range" id="opacity" min="40" max="100" step="5"></label>
+    <label>Theme <select id="themeSel">
+      <option value="auto">Auto: match Windows (light / dark)</option>
+      <option value="light">Light</option>
+      <option value="dark">Dark</option>
+      <option value="hc">High contrast (accessibility)</option>
+    </select></label>
+
+    <h3>AI summaries ✨</h3>
+    <p class="muted">Summaries, Ask and Catch-up run on a built-in AI engine: private, free, and nothing leaves this PC.</p>
+    <div class="aibox" id="aiBox">
+      <div class="aistate"><span class="aidot" id="aiDot"></span><span id="aiMsg">Checking AI engine…</span></div>
+      <div class="aibar hidden" id="aiBar"><i id="aiBarFill"></i></div>
+      <div class="row"><button type="button" class="small" id="aiDownload">Download now</button></div>
+    </div>
+    <div class="aimodels-head"><b>AI model</b><span class="muted" id="aiRam"></span></div>
+    <p class="muted">Want better summaries? Download a bigger model. The current one keeps working until the download finishes, then the app switches and removes the old model to save space.</p>
+    <div class="aimodels" id="aiModels"></div>
+    <label class="check"><input type="checkbox" name="ai_auto_download"> Download the AI model automatically on first start</label>
+    <details class="adv">
+      <summary>Advanced</summary>
+      <label>AI engine <select name="ai_engine">
+        <option value="auto">Built-in (recommended)</option>
+        <option value="external">My own Ollama server</option>
+        <option value="off">Off: simple built-in summary only</option>
+      </select></label>
+      <label>Ollama server URL (only for "My own Ollama server") <input name="ollama_url"></label>
+      <label>Groq API key (optional cloud fallback, free at console.groq.com) <input name="groq_api_key" type="password" autocomplete="off"></label>
+    </details>
+    <div class="row"><button type="submit" class="primary">Save settings</button><span id="savedMsg" class="muted"></span></div>
+    <p class="muted" id="appVersion" style="margin-top:10px;font-size:11px"></p>
+  </form>
+</section>
+
+<div class="popover hidden" id="spkPop"></div>
+<div class="toast" id="toast"></div>
+<script src="app.js"></script>
+</body>
+</html>

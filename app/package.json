@@ -1,0 +1,35 @@
+{
+  "name": "live-meeting-captions",
+  "productName": "Live Captions",
+  "version": "1.0.0",
+  "description": "Live captions, speaker names, summaries and searchable transcripts for any meeting",
+  "author": "Live Captions",
+  "private": true,
+  "main": "main.js",
+  "scripts": {
+    "start": "electron .",
+    "dist": "powershell -ExecutionPolicy Bypass -File ../build.ps1"
+  },
+  "devDependencies": {
+    "electron": "^33.4.11",
+    "electron-builder": "^25.1.8"
+  },
+  "build": {
+    "appId": "com.livemeetingcaptions.app",
+    "productName": "Live Captions",
+    "directories": { "output": "../dist", "buildResources": "build" },
+    "files": ["main.js", "preload.js", "package.json", "ui/**/*", "build/icon.ico", "build/icon-256.png"],
+    "asar": false,
+    "extraResources": [
+      { "from": "../dist-staging/python", "to": "python", "filter": ["**/*"] },
+      { "from": "../dist-staging/ollama", "to": "ollama", "filter": ["**/*"] },
+      { "from": "../backend", "to": "backend", "filter": ["*.py", "silero_vad.onnx"] }
+    ],
+    "win": {
+      "target": [{ "target": "dir", "arch": ["x64"] }],
+      "icon": "build/icon.ico",
+      "signAndEditExecutable": false
+    }
+  }
+}
+

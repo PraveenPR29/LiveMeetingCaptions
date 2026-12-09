@@ -1,0 +1,82 @@
+"""Paths and user settings.
+
+Development: everything lives in the project folder.
+Installed app: Electron sets LMC_DATA_DIR (%LOCALAPPDATA%\\LiveMeetingCaptions) for transcripts, settings,
+models and voices, and LMC_UI_DIR for the web UI, because the install folder may not be writable.
+"""
+import json
+import os
+import threading
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+DATA_DIR = Path(os.environ.get("LMC_DATA_DIR") or ROOT)
+UI_DIR = Path(os.environ.get("LMC_UI_DIR") or ROOT / "app" / "ui")
+# Offline edition: models ship inside the app (resources\offline-models), Electron passes LMC_MODELS_DIR
+MODELS_DIR = Path(os.environ.get("LMC_MODELS_DIR") or DATA_DIR / "models")
+TRANSCRIPTS_DIR = DATA_DIR / "transcripts"
+SETTINGS_FILE = DATA_DIR / "settings.json"
+TRANSCRIPTS_DIR.mkdir(parents=True, exist_ok=True)
+
+HOST = "127.0.0.1"
+PORT = 8765
+
+DEFAULTS = {
+    # Speech-to-text
+    "model": "tamil-english",    # tamil-english (Parakeet: Tamil + English, fast, default) |
+                                 # large-v3-turbo / small / base (Whisper: all languages)
+    "language": "auto",          # "auto" or a Whisper code: en, hi, ta, te, kn, ml, es, fr, de ...
+    "auto_languages": "en,ta,hi,te,kn,ml",   # Whisper auto-detect picks only from these
+    "source": "both",            # both | system | mic
+    "translate": False,          # also show an English translation of non-English speech
+    "custom_words": "",          # names / jargon to help spelling, e.g. "Finnovic, Kubernetes, UPI"
+    # Speakers
+    "speaker_names": True,       # tell speakers apart (Speaker 1, Speaker 2...)
+    "remember_voices": True,     # remember renamed voices for future meetings (stored in voices.json)
+    # Alerts
+    "alert_keywords": "",        # comma separated, e.g. "Ravi, deadline, urgent"
+    # Meeting detection
+    "auto_detect": True,         # watch for Meet/Teams/Zoom using the mic
+    "auto_start": False,         # start captions automatically (otherwise just prompt)
+    # AI (summaries, Ask, Catch-up): built-in local engine, see llm_engine.py
+    "ai_engine": "auto",         # auto (built-in engine) | external (own Ollama server at ollama_url) | off
+    "ai_model": "qwen2.5:1.5b",  # qwen2.5:1.5b (fast, default) | llama3.2:3b (better) | qwen2.5:7b (best)
+    "ai_auto_download": True,    # download the AI model automatically on first start
+    "ollama_url": "http://localhost:11434",   # only for ai_engine = external (or dev without built-in engine)
+    "groq_api_key": "",          # optional free key from console.groq.com
+    "groq_model": "llama-3.3-70b-versatile",
+    # Window
+    "hide_from_screen_share": True,
+}
+
+RETIRED_AI_MODELS = {"llama3.2:1b"}      # invented facts in tests; users on it move to the current default
+_lock = threading.Lock()
+
+
+def load_settings() -> dict:
+    data = dict(DEFAULTS)
+    if SETTINGS_FILE.exists():
+        try:
+            saved = json.loads(SETTINGS_FILE.read_text(encoding="utf-8"))
+            if "ollama_model" in saved and "ai_model" not in saved:      # settings from v1.0
+                saved["ai_model"] = saved["ollama_model"]
+            if saved.get("ai_model") in RETIRED_AI_MODELS:              # e.g. old default that tested worse
+                saved.pop("ai_model")
+            if saved.get("model") not in (None, "tamil-english", "large-v3-turbo", "small", "base"):   # removed models
+                saved.pop("model")
+            data.update({k: v for k, v in saved.items() if k in DEFAULTS})
+        except Exception:
+            pass
+    return data
+
+
+def save_settings(updates: dict) -> dict:
+    """Store only what differs from the defaults, so users automatically get improved defaults in new versions."""
+    with _lock:
+        data = load_settings()
+        for k, v in updates.items():
+            if k in DEFAULTS:
+                data[k] = v
+        changed = {k: v for k, v in data.items() if DEFAULTS.get(k) != v}
+        SETTINGS_FILE.write_text(json.dumps(changed, indent=2), encoding="utf-8")
+        return data

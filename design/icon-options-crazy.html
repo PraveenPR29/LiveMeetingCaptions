@@ -1,0 +1,313 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Crazy Icon Designs</title>
+<style>
+  :root{--bg:#f1eee9;--card:#fff;--text:#16131f;--muted:#5f5a6e;--line:#e3ddd3;--accent:#ff3d8b}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--text);font:15px/1.5 "Segoe UI",system-ui,sans-serif;padding:28px 16px 48px}
+  main{max-width:1240px;margin:0 auto}
+  h1{margin:0 0 4px;font-size:28px;letter-spacing:-.01em}
+  h1 span{background:linear-gradient(90deg,#ff3d8b,#7b5cff,#17c3b2);-webkit-background-clip:text;background-clip:text;color:transparent}
+  .sub{color:var(--muted);margin:0 0 22px}
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(225px,1fr));gap:14px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px;display:flex;flex-direction:column;gap:11px;position:relative}
+  .card.top{border:2px solid var(--accent);box-shadow:0 6px 24px #ff3d8b22}
+  .tag{position:absolute;top:10px;right:10px;font-size:10px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;background:var(--accent);color:#fff;border-radius:99px;padding:2px 8px;z-index:1}
+  .hero{display:grid;place-items:center;height:160px;border-radius:12px;background:radial-gradient(circle at 30% 20%,#ffffff,#ece7f3)}
+  .hero svg{filter:drop-shadow(0 8px 14px #0002);overflow:visible}
+  h2{margin:0;font-size:16px}
+  p{margin:0;color:var(--muted);font-size:13px}
+  .sizes{display:grid;border-radius:10px;overflow:hidden}
+  .sizes>div{display:flex;gap:14px;align-items:flex-end;justify-content:center;padding:9px 4px}
+  .sizes .l{background:#f3f4f6}.sizes .d{background:#1b1e25}
+  .tab{display:flex;align-items:center;gap:7px;background:#dee3ea;border-radius:8px 8px 0 0;padding:5px 10px;font-size:12px;color:#333;width:max-content}
+  .taskbar{display:flex;gap:6px;align-items:center;background:#202020;border-radius:8px;padding:5px 10px}
+  .taskbar .slot{width:34px;height:34px;border-radius:6px;display:grid;place-items:center}
+  .taskbar .me{background:#ffffff1a;position:relative}
+  .taskbar .me::after{content:"";position:absolute;bottom:1px;width:14px;height:3px;border-radius:2px;background:#60cdff}
+  .ghost{width:22px;height:22px;border-radius:5px;background:#ffffff26}
+  .why{background:#fff;border:1px solid var(--line);border-radius:16px;padding:18px 20px;margin-top:18px}
+  .why h3{margin:0 0 8px}.why li{margin:5px 0}
+  svg.px{image-rendering:pixelated}
+</style>
+</head>
+<body>
+<main>
+  <h1><span>10 crazy-unique</span> icon designs</h1>
+  <p class="sub">Bold, playful, experimental. Each one is shown large · 64 / 32 / 16 px on light and dark · browser tab (favicon) · Windows taskbar.</p>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+  <!-- shared effects -->
+  <filter id="glowPink" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="5" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+  <filter id="glowCyan" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="4" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+  <radialGradient id="blobG" cx="30%" cy="25%" r="85%"><stop offset="0" stop-color="#ffd25e"/><stop offset=".45" stop-color="#ff5f8f"/><stop offset="1" stop-color="#6a3cf0"/></radialGradient>
+  <radialGradient id="irisG" cx="40%" cy="35%" r="70%"><stop offset="0" stop-color="#7ff0ff"/><stop offset=".6" stop-color="#2a8cff"/><stop offset="1" stop-color="#1b3fb8"/></radialGradient>
+  <linearGradient id="neonBg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#241036"/><stop offset="1" stop-color="#0b0614"/></linearGradient>
+  <pattern id="halftone" width="14" height="14" patternUnits="userSpaceOnUse"><circle cx="7" cy="7" r="3.6" fill="#ffffff" opacity=".35"/></pattern>
+  <pattern id="scan" width="6" height="6" patternUnits="userSpaceOnUse"><rect width="6" height="2" fill="#ffffff" opacity=".07"/></pattern>
+
+  <!-- 1. Polly the Caption Parrot (parrots repeat what they hear) -->
+  <symbol id="P1" viewBox="0 0 256 256">
+    <path d="M150 18h76a20 20 0 0 1 20 20v34a20 20 0 0 1-20 20h-42l-20 18v-18h-14a20 20 0 0 1-20-20V38a20 20 0 0 1 20-20z" fill="#fff" stroke="#16131f" stroke-width="6" stroke-linejoin="round"/>
+    <rect x="148" y="38" width="62" height="9" rx="4.5" fill="#4f8cff"/><rect x="148" y="56" width="40" height="9" rx="4.5" fill="#4f8cff" opacity=".55"/>
+    <path d="M86 236l-12 18 22-6zM104 236l2 20 12-14z" fill="#4f8cff"/>
+    <path d="M96 232l-4 22 16-10z" fill="#ff4d5e"/>
+    <ellipse cx="100" cy="182" rx="50" ry="58" fill="#25b862"/>
+    <path d="M76 150c-26 36-14 72 20 88 6-34 2-62-20-88z" fill="#168a48"/>
+    <circle cx="104" cy="112" r="54" fill="#2ecc71"/>
+    <path d="M88 62c-12-26 4-40 20-36-8 8-6 18 2 28zM104 58c2-28 22-34 34-24-12 4-16 14-14 26z" fill="#ffd23f"/>
+    <ellipse cx="94" cy="134" rx="15" ry="10" fill="#ff7aa0" opacity=".8"/>
+    <circle cx="120" cy="100" r="15" fill="#fff"/><circle cx="124" cy="101" r="8" fill="#16131f"/><circle cx="127" cy="97" r="3" fill="#fff"/>
+    <path d="M146 92c30-6 50 12 40 46-8-12-22-18-40-16z" fill="#ffb02e"/>
+    <path d="M146 122c14-2 24 4 28 14-12 6-24 4-30-4z" fill="#e8841a"/>
+  </symbol>
+  <symbol id="P1s" viewBox="0 0 16 16">
+    <rect x="9" y="1" width="6.5" height="5" rx="1.4" fill="#fff" stroke="#16131f" stroke-width=".8"/>
+    <rect x="10.2" y="3" width="4" height="1" rx=".5" fill="#4f8cff"/>
+    <circle cx="6.5" cy="9.5" r="5.3" fill="#2ecc71"/>
+    <circle cx="8" cy="8.2" r="1.6" fill="#fff"/><circle cx="8.3" cy="8.3" r=".9" fill="#16131f"/>
+    <path d="M10.6 8c2.6-.6 4.2 1 3.4 4-.8-1-2-1.5-3.4-1.3z" fill="#ffb02e"/>
+    <path d="M5 4.6c-1-2 .4-3.2 1.6-2.8-.6.6-.5 1.5.2 2.3z" fill="#ffd23f"/>
+  </symbol>
+
+  <!-- 2. Neon Sign -->
+  <symbol id="P2" viewBox="0 0 256 256">
+    <rect x="8" y="8" width="240" height="240" rx="48" fill="url(#neonBg)"/>
+    <rect x="8" y="8" width="240" height="240" rx="48" fill="url(#scan)"/>
+    <g filter="url(#glowPink)" fill="none" stroke="#ff4fd8" stroke-width="9" stroke-linejoin="round" stroke-linecap="round">
+      <path d="M66 62h124a20 20 0 0 1 20 20v66a20 20 0 0 1-20 20h-70l-40 32v-32H66a20 20 0 0 1-20-20V82a20 20 0 0 1 20-20z"/>
+    </g>
+    <g filter="url(#glowCyan)" stroke="#3ff6ff" stroke-width="9" stroke-linecap="round">
+      <path d="M78 100h96"/><path d="M78 130h60"/>
+    </g>
+    <g filter="url(#glowCyan)"><circle cx="196" cy="208" r="9" fill="#ff4d5e"/></g>
+    <text x="150" y="214" font-family="Segoe UI, Arial, sans-serif" font-weight="800" font-size="20" letter-spacing="2" fill="#ffe14d" filter="url(#glowCyan)">LIVE</text>
+  </symbol>
+  <symbol id="P2s" viewBox="0 0 16 16">
+    <rect width="16" height="16" rx="3.5" fill="#1a0b29"/>
+    <path d="M3.8 3.4h8.4a1.3 1.3 0 0 1 1.3 1.3v4.6a1.3 1.3 0 0 1-1.3 1.3H7.5l-2.6 2.1v-2.1H3.8a1.3 1.3 0 0 1-1.3-1.3V4.7a1.3 1.3 0 0 1 1.3-1.3z" fill="none" stroke="#ff4fd8" stroke-width="1.2" stroke-linejoin="round"/>
+    <path d="M4.8 6h5.6M4.8 8h3.4" stroke="#3ff6ff" stroke-width="1.1" stroke-linecap="round"/>
+  </symbol>
+
+  <!-- 3. Glitch -->
+  <symbol id="P3" viewBox="0 0 256 256">
+    <rect x="8" y="8" width="240" height="240" rx="40" fill="#0a0a10"/>
+    <g id="glitchBubble">
+      <path d="M62 56h132a22 22 0 0 1 22 22v76a22 22 0 0 1-22 22h-72l-42 34v-34H62a22 22 0 0 1-22-22V78a22 22 0 0 1 22-22z"/>
+    </g>
+    <use href="#glitchBubble" x="-9" y="-2" fill="#00f0ff"/>
+    <use href="#glitchBubble" x="9" y="3" fill="#ff2bd6"/>
+    <use href="#glitchBubble" fill="#fff"/>
+    <rect x="66" y="92" width="110" height="14" fill="#0a0a10"/>
+    <rect x="66" y="124" width="70" height="14" fill="#0a0a10"/>
+    <rect x="30" y="140" width="200" height="10" fill="#0a0a10"/>
+    <rect x="52" y="140" width="176" height="10" fill="#fff"/>
+    <rect x="200" y="140" width="22" height="10" fill="#00f0ff"/>
+    <rect x="20" y="100" width="26" height="6" fill="#ff2bd6"/>
+    <rect x="212" y="70" width="30" height="5" fill="#00f0ff"/>
+    <rect x="8" y="8" width="240" height="240" rx="40" fill="url(#scan)"/>
+  </symbol>
+  <symbol id="P3s" viewBox="0 0 16 16">
+    <rect width="16" height="16" rx="3" fill="#0a0a10"/>
+    <path d="M3.4 3.2h8.4a1.4 1.4 0 0 1 1.4 1.4v4.6a1.4 1.4 0 0 1-1.4 1.4H7.4l-2.6 2.1v-2.1H3.4A1.4 1.4 0 0 1 2 9.2V4.6a1.4 1.4 0 0 1 1.4-1.4z" fill="#00f0ff" transform="translate(-.8 0)"/>
+    <path d="M3.4 3.2h8.4a1.4 1.4 0 0 1 1.4 1.4v4.6a1.4 1.4 0 0 1-1.4 1.4H7.4l-2.6 2.1v-2.1H3.4A1.4 1.4 0 0 1 2 9.2V4.6a1.4 1.4 0 0 1 1.4-1.4z" fill="#ff2bd6" transform="translate(.8 .3)"/>
+    <path d="M3.4 3.2h8.4a1.4 1.4 0 0 1 1.4 1.4v4.6a1.4 1.4 0 0 1-1.4 1.4H7.4l-2.6 2.1v-2.1H3.4A1.4 1.4 0 0 1 2 9.2V4.6a1.4 1.4 0 0 1 1.4-1.4z" fill="#fff"/>
+    <rect x="3.5" y="5.4" width="6.5" height="1.1" fill="#0a0a10"/>
+  </symbol>
+
+  <!-- 4. 8-bit Pixel (filled by script: the 16 px version IS the pixel art) -->
+  <symbol id="P4" viewBox="0 0 16 16" shape-rendering="crispEdges"></symbol>
+  <symbol id="P4s" viewBox="0 0 16 16" shape-rendering="crispEdges"></symbol>
+
+  <!-- 5. Isometric Transcript Stack -->
+  <symbol id="P5" viewBox="0 0 256 256"></symbol>
+  <symbol id="P5s" viewBox="0 0 16 16"></symbol>
+
+  <!-- 6. Liquid Blob -->
+  <symbol id="P6" viewBox="0 0 256 256">
+    <path d="M138 16c58 4 104 50 96 112-6 52-36 108-104 112-62 4-112-38-112-100 0-44 10-82 46-106 22-14 46-20 74-18z" fill="url(#blobG)"/>
+    <path d="M70 44c22-16 56-20 76-12-30 4-58 20-74 46-10 16-24 10-18-6 3-10 8-20 16-28z" fill="#fff" opacity=".35"/>
+    <rect x="58" y="112" width="140" height="26" rx="13" fill="#fff"/>
+    <rect x="58" y="150" width="92" height="26" rx="13" fill="#fff" opacity=".7"/>
+    <circle cx="186" cy="74" r="14" fill="#fff"/><circle cx="186" cy="74" r="7" fill="#ff3d6e"/>
+  </symbol>
+  <symbol id="P6s" viewBox="0 0 16 16">
+    <path d="M8.7 1c3.6.3 6.5 3.1 6 7-.4 3.3-2.3 6.8-6.5 7C4.3 15.3 1 12.6 1 8.8 1 6 1.7 3.6 4 2c1.4-.9 2.9-1.1 4.7-1z" fill="url(#blobG)"/>
+    <rect x="3.6" y="6.8" width="8.6" height="1.9" rx=".95" fill="#fff"/>
+    <rect x="3.6" y="9.6" width="5.6" height="1.9" rx=".95" fill="#fff" opacity=".75"/>
+  </symbol>
+
+  <!-- 7. Eye-Hear (see what you hear) -->
+  <symbol id="P7" viewBox="0 0 256 256">
+    <rect x="8" y="8" width="240" height="240" rx="120" fill="#0d3b4a"/>
+    <path d="M22 132C60 72 100 50 128 50s68 22 106 82c-38 60-78 82-106 82S60 192 22 132z" fill="#fff"/>
+    <circle cx="128" cy="132" r="56" fill="url(#irisG)"/>
+    <g fill="#0b1020"><rect x="96" y="120" width="9" height="24" rx="4.5"/><rect x="110" y="106" width="9" height="52" rx="4.5"/><rect x="124" y="96" width="9" height="72" rx="4.5"/><rect x="138" y="110" width="9" height="44" rx="4.5"/><rect x="152" y="122" width="9" height="20" rx="4.5"/></g>
+    <circle cx="108" cy="108" r="9" fill="#fff" opacity=".85"/>
+    <g stroke="#7ff0ff" stroke-width="8" stroke-linecap="round"><path d="M70 66l-12-18M100 52l-6-22M156 52l6-22M186 66l12-18M128 48V24"/></g>
+  </symbol>
+  <symbol id="P7s" viewBox="0 0 16 16">
+    <circle cx="8" cy="8" r="7.6" fill="#0d3b4a"/>
+    <path d="M1.6 8.3C4 4.6 6.3 3.4 8 3.4s4 1.2 6.4 4.9C12 12 9.7 13.2 8 13.2S4 12 1.6 8.3z" fill="#fff"/>
+    <circle cx="8" cy="8.3" r="3.5" fill="#2a8cff"/>
+    <rect x="7.4" y="6.4" width="1.2" height="3.8" rx=".6" fill="#0b1020"/>
+  </symbol>
+
+  <!-- 8. Meeting Mixtape (cassette) -->
+  <symbol id="P8" viewBox="0 0 256 256">
+    <path d="M60 206l14-26h108l14 26z" fill="#c94c2e"/>
+    <rect x="20" y="52" width="216" height="148" rx="18" fill="#ff7a59"/>
+    <rect x="20" y="52" width="216" height="148" rx="18" fill="none" stroke="#16131f" stroke-width="6"/>
+    <rect x="40" y="68" width="176" height="62" rx="8" fill="#fff4d6"/>
+    <rect x="54" y="82" width="110" height="9" rx="4.5" fill="#3456e0"/><rect x="54" y="100" width="76" height="9" rx="4.5" fill="#3456e0" opacity=".55"/>
+    <circle cx="196" cy="88" r="9" fill="#ff3d3d"/>
+    <rect x="62" y="140" width="132" height="44" rx="22" fill="#2b2d42"/>
+    <g fill="#fff4d6"><circle cx="92" cy="162" r="15"/><circle cx="164" cy="162" r="15"/></g>
+    <g fill="#2b2d42"><circle cx="92" cy="162" r="6"/><circle cx="164" cy="162" r="6"/></g>
+    <circle cx="36" cy="186" r="5" fill="#16131f"/><circle cx="220" cy="186" r="5" fill="#16131f"/>
+  </symbol>
+  <symbol id="P8s" viewBox="0 0 16 16">
+    <rect x="1" y="3" width="14" height="10" rx="1.6" fill="#ff7a59" stroke="#16131f" stroke-width=".8"/>
+    <rect x="2.6" y="4.4" width="10.8" height="3.2" rx=".6" fill="#fff4d6"/>
+    <rect x="3.6" y="5.5" width="6" height="1" rx=".5" fill="#3456e0"/>
+    <circle cx="5.6" cy="10.3" r="1.5" fill="#2b2d42"/><circle cx="10.4" cy="10.3" r="1.5" fill="#2b2d42"/>
+  </symbol>
+
+  <!-- 9. Origami Bubble (low-poly) -->
+  <symbol id="P9" viewBox="0 0 256 256">
+    <polygon points="40,64 128,34 130,112" fill="#8fe0ff"/>
+    <polygon points="128,34 218,62 130,112" fill="#55c3f7"/>
+    <polygon points="218,62 230,142 130,112" fill="#2f9be8"/>
+    <polygon points="230,142 152,180 130,112" fill="#1f78d1"/>
+    <polygon points="152,180 102,176 130,112" fill="#2f8fe0"/>
+    <polygon points="102,176 30,142 130,112" fill="#4bb3f3"/>
+    <polygon points="30,142 40,64 130,112" fill="#74d2fb"/>
+    <polygon points="152,180 82,230 102,176" fill="#165ea8"/>
+    <polyline points="40,64 128,34 218,62 230,142 152,180 82,230 102,176 30,142 40,64" fill="none" stroke="#0e3f78" stroke-width="5" stroke-linejoin="round"/>
+    <rect x="76" y="96" width="104" height="12" rx="6" fill="#fff" opacity=".95"/>
+    <rect x="76" y="120" width="66" height="12" rx="6" fill="#fff" opacity=".75"/>
+  </symbol>
+  <symbol id="P9s" viewBox="0 0 16 16">
+    <polygon points="2,4 8,2 8.2,7" fill="#8fe0ff"/><polygon points="8,2 14,4 8.2,7" fill="#55c3f7"/>
+    <polygon points="14,4 14.6,9 8.2,7" fill="#2f9be8"/><polygon points="14.6,9 9.6,11.4 8.2,7" fill="#1f78d1"/>
+    <polygon points="9.6,11.4 6.4,11 8.2,7" fill="#2f8fe0"/><polygon points="6.4,11 1.6,9 8.2,7" fill="#4bb3f3"/>
+    <polygon points="1.6,9 2,4 8.2,7" fill="#74d2fb"/><polygon points="9.6,11.4 5,14.6 6.4,11" fill="#165ea8"/>
+    <rect x="4.6" y="6" width="6.4" height="1.1" rx=".55" fill="#fff"/>
+  </symbol>
+
+  <!-- 10. Pop-Art "CC!" burst (filled by script) -->
+  <symbol id="P10" viewBox="0 0 256 256"></symbol>
+  <symbol id="P10s" viewBox="0 0 16 16"></symbol>
+</defs></svg>
+
+  <div class="grid" id="grid"></div>
+
+  <div class="why">
+    <h3>My top 3 crazy picks</h3>
+    <ol>
+      <li><b>1 · Polly the Caption Parrot</b>: parrots repeat what they hear, which is exactly what the app does. A mascot is unforgettable and can become the app's personality (the loading screen, empty states, "Polly is listening…").</li>
+      <li><b>4 · 8-bit Pixel</b>: pixel art is built for tiny sizes, so the 16 px favicon is pixel-perfect: the sharpest favicon of all 10, with a fun retro-game feel.</li>
+      <li><b>2 · Neon Sign</b>: a glowing "LIVE" bar sign. Very eye-catching on a dark taskbar and matches the app's dark theme.</li>
+    </ol>
+  </div>
+</main>
+
+<script>
+// ---------- 4. 8-bit pixel art: 16x16 map ----------
+const PIX = [
+  '................',
+  '..kkkkkkkkkk.rr.',
+  '.kwwwwwwwwwwkrrr',
+  'kwwwwwwwwwwwwkrr',
+  'kwbbbbbbbbbwwk..',
+  'kwwwwwwwwwwwwk..',
+  'kwbbbbbbwwwwwk..',
+  'kwwwwwwwwwwwwk..',
+  'kwbbbbwywwwwwk..',
+  'kwwwwwwwwwwwwk..',
+  '.kwwwwwwwwwwk...',
+  '..kwwkkkkkkk....',
+  '..kwk...........',
+  '..kk............',
+  '................',
+  '................',
+];
+const PCOL = { k: '#1b1b2f', w: '#ffffff', b: '#4f8cff', r: '#ff4d5e', y: '#ffd23f' };
+const pixRects = PIX.flatMap((row, y) => [...row].map((c, x) => PCOL[c] ? `<rect x="${x}" y="${y}" width="1.02" height="1.02" fill="${PCOL[c]}"/>` : '')).join('');
+const pixBg = '<rect x="0" y="0" width="16" height="16" rx="0" fill="none"/>';
+document.getElementById('P4').innerHTML = pixBg + pixRects;
+document.getElementById('P4s').innerHTML = pixBg + pixRects;
+
+// ---------- 5. Isometric stack ----------
+function slab(dy, top, left, right) {
+  return `<path d="M128 ${40 + dy}L216 ${88 + dy}L128 ${136 + dy}L40 ${88 + dy}Z" fill="${top}"/>` +
+         `<path d="M40 ${88 + dy}L128 ${136 + dy}L128 ${158 + dy}L40 ${110 + dy}Z" fill="${left}"/>` +
+         `<path d="M128 ${136 + dy}L216 ${88 + dy}L216 ${110 + dy}L128 ${158 + dy}Z" fill="${right}"/>`;
+}
+document.getElementById('P5').innerHTML =
+  slab(78, '#ff6b8b', '#d64569', '#b83357') + slab(39, '#9b6bff', '#7a4be0', '#5f37c2') + slab(0, '#ffffff', '#c9d6ff', '#a2b6f2') +
+  `<g transform="matrix(88,48,-88,48,128,40)">
+     <rect x=".18" y=".3" width=".58" height=".09" rx=".045" fill="#4f8cff"/>
+     <rect x=".18" y=".48" width=".4" height=".09" rx=".045" fill="#4f8cff" opacity=".6"/>
+     <circle cx=".82" cy=".2" r=".085" fill="#ff4d5e"/>
+   </g>`;
+function slabS(dy, top, left, right) {
+  return `<path d="M8 ${2 + dy}L14.5 ${5.5 + dy}L8 ${9 + dy}L1.5 ${5.5 + dy}Z" fill="${top}"/>` +
+         `<path d="M1.5 ${5.5 + dy}L8 ${9 + dy}L8 ${10.6 + dy}L1.5 ${7.1 + dy}Z" fill="${left}"/>` +
+         `<path d="M8 ${9 + dy}L14.5 ${5.5 + dy}L14.5 ${7.1 + dy}L8 ${10.6 + dy}Z" fill="${right}"/>`;
+}
+document.getElementById('P5s').innerHTML = slabS(4, '#ff6b8b', '#d64569', '#b83357') + slabS(0, '#ffffff', '#c9d6ff', '#a2b6f2') +
+  `<g transform="matrix(6.5,3.5,-6.5,3.5,8,2)"><rect x=".2" y=".38" width=".6" height=".14" fill="#4f8cff"/></g>`;
+
+// ---------- 10. Pop-art burst ----------
+function burst(cx, cy, n, r1, r2, rot = 0) {
+  const pts = [];
+  for (let i = 0; i < n * 2; i++) {
+    const a = (Math.PI * i) / n + rot, r = i % 2 ? r2 : r1;
+    pts.push(`${(cx + r * Math.cos(a)).toFixed(1)},${(cy + r * Math.sin(a)).toFixed(1)}`);
+  }
+  return pts.join(' ');
+}
+document.getElementById('P10').innerHTML =
+  `<rect x="8" y="8" width="240" height="240" rx="56" fill="#ff3d8b"/>
+   <rect x="8" y="8" width="240" height="240" rx="56" fill="url(#halftone)"/>
+   <polygon points="${burst(128, 128, 12, 112, 74, 0.13)}" fill="#16131f" transform="translate(6 7)"/>
+   <polygon points="${burst(128, 128, 12, 112, 74, 0.13)}" fill="#ffe14d" stroke="#16131f" stroke-width="7" stroke-linejoin="round"/>
+   <text x="128" y="150" text-anchor="middle" font-family="Arial Black, Impact, sans-serif" font-weight="900" font-style="italic" font-size="60" fill="#16131f" transform="rotate(-8 128 128)">CC!</text>`;
+document.getElementById('P10s').innerHTML =
+  `<rect width="16" height="16" rx="3.5" fill="#ff3d8b"/>
+   <polygon points="${burst(8, 8, 9, 7.4, 4.8, 0.2)}" fill="#ffe14d" stroke="#16131f" stroke-width=".7" stroke-linejoin="round"/>
+   <text x="8" y="10.6" text-anchor="middle" font-family="Arial Black, Impact, sans-serif" font-weight="900" font-size="7" fill="#16131f">CC</text>`;
+
+// ---------- cards ----------
+const OPTS = [
+  ['P1', '1 · Polly the Caption Parrot', 'A cheeky parrot mascot with a caption bubble. Parrots repeat what they hear, and so does this app.'],
+  ['P2', '2 · Neon Sign', 'A glowing pink neon speech bubble with cyan caption lines and a "LIVE" sign, like a late-night studio.'],
+  ['P3', '3 · Glitch', 'A cyberpunk RGB-split speech bubble with a scan-line glitch. Live signal, decoded.'],
+  ['P4', '4 · 8-bit Pixel', 'Retro game pixel art: a bubble, caption lines, a blinking cursor and a red live pixel. Pixel-perfect at 16 px.'],
+  ['P5', '5 · Isometric Stack', 'A 3D stack of floating slabs, the top one holding the captions: your meeting, layered and saved.'],
+  ['P6', '6 · Liquid Blob', 'A molten lava-lamp blob with captions floating inside and a live "record" dot. Organic and dreamy.'],
+  ['P7', '7 · Eye-Hear', 'Surreal: an eye whose pupil is a sound wave. See what you hear.'],
+  ['P8', '8 · Meeting Mixtape', 'A retro cassette tape with your transcript on the label and a REC dot. Every meeting, recorded.'],
+  ['P9', '9 · Origami Bubble', 'A low-poly folded-paper speech bubble with crisp facets and caption lines. Crafted.'],
+  ['P10', '10 · Pop-Art "CC!"', 'A comic-book explosion that shouts "CC!" (closed captions) on hot pink halftone dots.'],
+];
+const TOP = { P1: 'Top pick', P4: '#2', P2: '#3' };
+const use = (id, s) => `<svg class="${id === 'P4' || id === 'P4s' ? 'px' : ''}" width="${s}" height="${s}"><use href="#${id}"/></svg>`;
+const sizes = id => [64, 32, 16].map(s => use(s <= 16 ? id + 's' : id, s)).join('');
+document.getElementById('grid').innerHTML = OPTS.map(([id, name, desc]) => `
+  <div class="card ${TOP[id] === 'Top pick' ? 'top' : ''}">
+    ${TOP[id] ? `<span class="tag">${TOP[id]}</span>` : ''}
+    <div class="hero">${use(id, 132)}</div>
+    <h2>${name}</h2>
+    <p>${desc}</p>
+    <div class="sizes"><div class="l">${sizes(id)}</div><div class="d">${sizes(id)}</div></div>
+    <div class="tab">${use(id + 's', 16)} Live Captions</div>
+    <div class="taskbar"><div class="slot"><div class="ghost"></div></div><div class="slot me">${use(id, 24)}</div><div class="slot"><div class="ghost"></div></div></div>
+  </div>`).join('');
+</script>
+</body>
+</html>
