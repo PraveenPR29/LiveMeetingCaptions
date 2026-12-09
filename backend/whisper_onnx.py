@@ -81,14 +81,14 @@ def log_mel(audio, filters):
 
 # ---------------------------------------------------------------- model
 class WhisperONNX:
-    def __init__(self, model_dir):
+    def __init__(self, model_dir, threads=None):
         model_dir = Path(model_dir)
         cfg = json.loads((model_dir / "config.json").read_text(encoding="utf-8"))
         self.n_mels = cfg.get("num_mel_bins", 80)
         self.filters = mel_filters(self.n_mels)
 
         so = ort.SessionOptions()
-        so.intra_op_num_threads = max(1, (os.cpu_count() or 4) - 1)
+        so.intra_op_num_threads = threads or max(1, (os.cpu_count() or 4) - 1)
         so.graph_optimization_level = ort.GraphOptimizationLevel.ORT_ENABLE_ALL
         onnx_dir = model_dir / "onnx"
         enc = next(p for p in [onnx_dir / "encoder_model_quantized.onnx", onnx_dir / "encoder_model.onnx"] if p.exists())
@@ -233,6 +233,22 @@ class WhisperONNX:
             "avg_logprob": logprob_sum / max(1, len(tokens) + 1),
             "compression_ratio": self._compression_ratio(text),
         }
+
+    def score(self, enc_out, text, language="en", prompt=""):
+        """log P(text | audio, prompt) under Whisper (teacher forcing: one decoder pass over the whole text).
+        The prompt (previous sentences, meeting topic, custom words) is Whisper's documented context input."""
+        prefix = []
+        if prompt:
+            prefix = [self.sot_prev] + self.tok.encode(" " + prompt.strip(), add_special_tokens=False).ids[-200:]
+        head = prefix + [self.sot, self.lang_ids.get(language, self.lang_ids["en"]), self.transcribe_id,
+                         self.notimestamps]
+        body = self.tok.encode(" " + text.strip(), add_special_tokens=False).ids + [self.eot]
+        logits, _ = self._step(head + body[:-1], enc_out, None)
+        lp = 0.0
+        for k, tok in enumerate(body):
+            row = self._mask(logits[len(head) - 1 + k], first=(k == 0))
+            lp += float(self._log_softmax(row)[tok])
+        return lp, len(body)
 
     @staticmethod
     def _compression_ratio(text):

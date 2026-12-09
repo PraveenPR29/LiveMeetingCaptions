@@ -173,7 +173,7 @@ class ParakeetONNX:
             if spelled != res["text"] or boosted:
                 res["raw_text"] = self._text(raw["ids"])          # the model's own output, kept unchanged
             res["text"] = spelled
-            res["words"] = [[apply_spelling(w, self.hotwords_used), s, e] for w, s, e in res["words"]]
+            res["words"] = [[apply_spelling(w[0], self.hotwords_used), *w[1:]] for w in res["words"]]
         res["boosted"] = boosted
         return res
 
@@ -192,11 +192,14 @@ class ParakeetONNX:
                 "no_speech": 0.0 if r["ids"] else 1.0,
                 "avg_logprob": float(np.mean(lps)) if lps else 0.0,
                 "min_logprob": float(np.min(lps)) if lps else 0.0,
-                "words": self._words(r["ids"], r["ts"])}
+                "words": self._words(r["ids"], r["ts"], lps)}
 
-    def _words(self, ids, ts):
+    def _words(self, ids, ts, lps=None):
+        """[word, start s, end s, confidence] - confidence = probability of the word's least likely token
+        (the model's own posterior; punctuation tokens don't count)."""
         out = []
-        for i, (t, d) in zip(ids, ts):
+        lps = lps if lps is not None else [0.0] * len(ids)
+        for i, (t, d), lp in zip(ids, ts, lps):
             if i in self.special:
                 continue
             p = self.pieces[i]
@@ -205,11 +208,13 @@ class ParakeetONNX:
                 out[-1][0] += core                      # punctuation joins the previous word
                 continue
             if p.startswith("▁") or not out:
-                out.append([core, t, t + d])
+                out.append([core, t, t + d, lp])
             else:
                 out[-1][0] += p
                 out[-1][2] = t + d
-        return [[w, round(s * FRAME_S, 2), round(max(e, s + 1) * FRAME_S, 2)] for w, s, e in out if w]
+                out[-1][3] = min(out[-1][3], lp)
+        return [[w, round(s * FRAME_S, 2), round(max(e, s + 1) * FRAME_S, 2), round(float(np.exp(m)), 3)]
+                for w, s, e, m in out if w]
 
     def _count_phrases(self, ids):
         g, s, c = self._graph, 0, 0
@@ -259,6 +264,61 @@ class ParakeetONNX:
             else:
                 t, sym = t + d, 0
         return {"ids": ids, "ts": ts, "token_lp": lps, "score": score}
+
+    # --- second-pass verification support -----------------------------------------------------------------
+    def pred_state(self, prefix_ids):
+        """Prediction-network output and state after emitting prefix_ids (the text context before a window)."""
+        g, st = self.dec.init_state(self.blank)
+        for i in prefix_ids:
+            g, st = self.dec.pred(i, st)
+        return g, st
+
+    def forced_score(self, f, frame0, frame1, prefix_ids, ids):
+        """log P(ids | audio frames [frame0, frame1), text before = prefix_ids) under this TDT model, summed over
+        all alignments (the transducer forward algorithm, as in TDT training). The model's own acoustic + internal
+        language score for a candidate text on exactly that audio; used to compare alternatives on equal terms."""
+        frame0, frame1 = max(0, frame0), min(len(f), frame1)
+        T, U = frame1 - frame0, len(ids)
+        if T <= 0:
+            return -np.inf
+        w = self.dec.w
+        V1, D = self.blank + 1, self.durations
+        g, st = self.pred_state(prefix_ids)
+        gs = [g]
+        for i in ids:
+            g, st = self.dec.pred(i, st)
+            gs.append(g)
+        fw = f[frame0:frame1]
+        NEG = -1e30
+        blank_lp = np.empty((T, U + 1), np.float32)
+        tok_lp = np.full((T, U + 1), NEG, np.float32)
+        dur_lp = np.empty((T, U + 1, len(D)), np.float32)
+        for u in range(U + 1):
+            h = np.maximum(fw + gs[u][None, :], 0)
+            lo = h @ w["joint_w"].T + w["joint_b"]                       # [T, V+1+durations]
+            tl = lo[:, :V1]
+            m = tl.max(axis=1, keepdims=True)
+            lse = m[:, 0] + np.log(np.exp(tl - m).sum(axis=1))
+            blank_lp[:, u] = tl[:, self.blank] - lse
+            if u < U:
+                tok_lp[:, u] = tl[:, ids[u]] - lse
+            dl = lo[:, V1:]
+            dm = dl.max(axis=1, keepdims=True)
+            dur_lp[:, u] = dl - (dm + np.log(np.exp(dl - dm).sum(axis=1, keepdims=True)))
+        maxd = max(D)
+        alpha = np.full((T + maxd + 1, U + 1), NEG, np.float64)
+        alpha[0, 0] = 0.0
+        for t in range(T):
+            for u in range(U + 1):
+                a = alpha[t, u]
+                if a <= NEG / 2:
+                    continue
+                for k, d in enumerate(D):
+                    if d > 0:                                          # blank: advance d frames
+                        alpha[t + d, u] = np.logaddexp(alpha[t + d, u], a + blank_lp[t, u] + dur_lp[t, u, k])
+                    if u < U:                                          # token u: advance d frames (d may be 0)
+                        alpha[t + d, u + 1] = np.logaddexp(alpha[t + d, u + 1], a + tok_lp[t, u] + dur_lp[t, u, k])
+        return float(np.logaddexp.reduce(alpha[T:, U]))
 
     def transcribe(self, audio, hotwords=None):
         return self.decode(self.encode(audio), hotwords=hotwords)

@@ -141,6 +141,11 @@
     <label>Custom words: names, products, technical terms (comma separated)
       <input name="custom_words" placeholder="e.g. MT5, MetaTrader, PostgreSQL, Redis, Kubernetes, Finnovic"></label>
     <p class="muted">Helps spell these correctly when they are actually said. They are never added when not spoken.</p>
+    <label>Meeting topic (optional context for the second-pass check)
+      <input name="meeting_topic" placeholder="e.g. forex trading platform, MT5 support, deposits and withdrawals"></label>
+    <label class="check"><input type="checkbox" name="verify"> Second-pass check of uncertain English words
+      (a second model re-listens; a word changes only when the audio supports it. Marked ✓, hover to see the first
+      version)</label>
 
     <h3>Speakers 👥</h3>
     <label class="check"><input type="checkbox" name="speaker_names"> Tell speakers apart (Speaker 1, Speaker 2…)</label>

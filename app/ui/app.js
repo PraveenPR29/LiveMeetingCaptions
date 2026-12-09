@@ -57,7 +57,8 @@ function lineEl(l, opts = {}) {
   d.innerHTML = `<div class="meta"><span>${esc(l.ts)}</span><span class="who" title="Click to rename / fix speaker" style="--spk:${spkColor(sid)}">${esc(l.who)}</span>` +
     `<span class="lang">${esc(l.language_name || l.language || '')}</span>` +
     `<button class="starbtn" title="Bookmark">⭐</button></div>` +
-    `<div class="text">${hl(l.text)}</div>` + (l.translation ? `<div class="tr">→ ${hl(l.translation)}</div>` : '');
+    `<div class="text"${l.first_pass ? ` title="Checked with a second model. First recognised as: ${esc(l.first_pass)}"` : ''}>${hl(l.text)}${l.first_pass ? ' <span class="fixed" aria-label="corrected">✓</span>' : ''}</div>` +
+    (l.translation ? `<div class="tr">→ ${hl(l.translation)}</div>` : '');
   d.querySelector('.starbtn').onclick = () => toggleStar(opts.meetingId || meeting?.id, l, d);
   d.querySelector('.who').onclick = e => openSpeakerPop(e, opts.meetingId || meeting?.id, speakerId(l), l.id);
   return d;

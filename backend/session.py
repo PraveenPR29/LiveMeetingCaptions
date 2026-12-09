@@ -30,7 +30,8 @@ import numpy as np
 
 from audio_capture import AudioCapture, SAMPLE_RATE
 from config import MODELS_DIR, TRANSCRIPTS_DIR
-from context_bias import parse_custom_words
+from context_bias import apply_spelling, parse_custom_words
+import verify
 from itn import numbers_to_digits
 from speakers import SpeakerEncoder, SpeakerTracker, VoiceProfiles
 import indic
@@ -61,6 +62,8 @@ LID_SWITCH_PROB = 0.75           # a language switch needs this confidence, or t
 KILI_LANGS = {"en", "ta"}
 LEVEL_TARGET = 0.08              # speech RMS every utterance is levelled to before joining
 BACKLOG_WARN_S = 30.0            # warn when this much audio waits for recognition
+VERIFY_MODEL = "large-v3-turbo"  # second pass (independent model with a strong language model)
+VERIFY_THREADS = 6               # fewer CPU threads than live recognition, so live captions stay responsive
 AUTOSAVE_EVERY_S = 10.0
 
 
@@ -337,6 +340,7 @@ class Session:
         self._worker_done.wait(timeout=120)
         try:
             self.flush_turns()            # any line still waiting for its final recognition
+            self.drain_verification()     # and the second-pass checks of the last lines
         except Exception:
             pass
         self.meeting["duration"] = fmt_ts(self.clock())
@@ -532,10 +536,14 @@ class Session:
             res = self.recognize(joined, source)
             if not res["text"]:
                 return                                   # nothing new understood: keep the line as it was
+            op["kres"] = res
             self._update_line(op, res, t_end, s)
             return
         if op is not None and op.get("stale"):           # a deferred line still needs its final recognition
             self._refresh(op)
+        if op is not None:
+            self._queue_verification(op)                 # the previous line is finished: second pass if needed
+            st["open"] = None
         res = self.recognize(audio, source)
         if not res["text"]:
             self.emit({"type": "partial_clear", "source": source})
@@ -545,19 +553,95 @@ class Session:
             return
         line = self._new_line(source, sid, res, t_start, t_end, s)
         st["open"] = {"line": line, "audio": audio, "t_end": t_end, "sid": sid,
-                      "pieces": [(0, t_start, len(audio))]}
+                      "pieces": [(0, t_start, len(audio))], "kres": res}
 
     def _refresh(self, op):
         op["stale"] = False
         res = self.recognize(op["audio"], op["line"]["source"])
         if res["text"]:
+            op["kres"] = res
             self._update_line(op, res, op["t_end"], self.get_settings())
 
     def flush_turns(self):
         for st in self._src.values():
             if st["open"] is not None and st["open"].get("stale"):
                 self._refresh(st["open"])
+            if st["open"] is not None:
+                self._queue_verification(st["open"])
             st["open"] = None
+
+    # --- second pass (verify.py): only finished English Parakeet lines with uncertain words -------------------
+    verify_sync = False                   # file / benchmark mode: run inline instead of in the background
+
+    def _queue_verification(self, op):
+        line = op["line"]
+        s = self.get_settings()
+        if not s.get("verify", True) or line.get("engine") != "kili" or line.get("language") != "en" \
+                or line.get("language_name") == "Tamil + English" or not op.get("kres"):
+            return
+        if not any(len(w) > 3 and w[3] < verify.CONF_TAU for w in op["kres"].get("words") or []):
+            return                                       # nothing uncertain: no second pass
+        idx = self.meeting["lines"].index(line) if line in self.meeting["lines"] else -1
+        prev = [l["text"] for l in self.meeting["lines"][max(0, idx - 3):idx] if l.get("type") == "caption"]
+        context = ". ".join(x for x in [s.get("meeting_topic", "").strip(), s.get("custom_words", "").strip()] if x)
+        context = (context + ". " if context else "") + " ".join(prev)
+        job = (line, op["audio"], op["kres"], context[-600:], op["pieces"])
+        if self.verify_sync:
+            self._run_verification(*job)
+            return
+        if not hasattr(self, "_vq"):
+            self._vq = queue.Queue()
+            threading.Thread(target=self._verify_worker, daemon=True, name="verify").start()
+        self._vq.put(job)
+
+    def _verifier(self):
+        if getattr(self, "_ver", None) is None:
+            with self._engine_lock:
+                kili = self._kili_engine()
+                if not self._downloaded(VERIFY_MODEL):
+                    raise RuntimeError(f"Whisper {VERIFY_MODEL} not downloaded")
+                w = WhisperONNX(model_dir(VERIFY_MODEL), threads=VERIFY_THREADS)
+            self._ver = verify.Verifier(kili, w)
+        return self._ver
+
+    def _verify_worker(self):
+        while True:
+            job = self._vq.get()
+            try:
+                self._run_verification(*job)
+            except Exception as e:
+                self._warn_once("verify", f"Second-pass check unavailable: {e}")
+            finally:
+                self._vq.task_done()
+
+    def drain_verification(self, timeout=60.0):
+        """Wait (bounded) until queued second-pass checks are finished, e.g. before saving at Stop."""
+        if hasattr(self, "_vq"):
+            done = threading.Event()
+            threading.Thread(target=lambda: (self._vq.join(), done.set()), daemon=True).start()
+            done.wait(timeout)
+
+    def _run_verification(self, line, audio, kres, context, pieces):
+        v = self._verifier()
+        t0 = time.time()
+        r = v.verify(audio, kres, context=context)
+        line["verified"] = True
+        line["verify_seconds"] = round(time.time() - t0, 2)
+        if not r or not r["corrections"]:
+            self._dirty = True
+            return
+        s = self.get_settings()
+        text = apply_spelling(r["text"], parse_custom_words(s.get("custom_words", "")))
+        if s.get("numbers_as_digits", True):
+            text = numbers_to_digits(text)
+        with self._lock:
+            line.setdefault("raw_text", line["text"])
+            line["first_pass"] = line["text"]           # what was shown first (kept, never lost)
+            line["text"] = text
+            line["corrections"] = r["corrections"]
+            line["updated_at"] = round(self.clock(), 2)
+            self._dirty = True
+        self.emit({"type": "line_update", "line": line})
 
     def _speaker_for(self, source, audio):
         if source not in self._diarize or not self.tracker:
@@ -590,14 +674,14 @@ class Session:
     def _abs_words(res, pieces):
         """Word times relative to the recognised audio -> meeting time (pieces: [(sample offset, start time, len)])."""
         out = []
-        for w, a, b in res.get("words") or []:
+        for w, a, b, *rest in res.get("words") or []:
             off = a * SAMPLE_RATE
             base = pieces[0]
             for p in pieces:
                 if p[0] <= off:
                     base = p
             shift = base[1] - base[0] / SAMPLE_RATE
-            out.append([w, round(a + shift, 2), round(b + shift, 2)])
+            out.append([w, round(a + shift, 2), round(b + shift, 2), *rest])
         return out
 
     def _fill(self, line, res, pieces, s):
@@ -624,7 +708,8 @@ class Session:
         speaker, who = self._who(source, sid)
         line = {"type": "caption", "id": len(self.meeting["lines"]), "t": round(t_start, 2),
                 "t_end": round(t_end, 2), "ts": fmt_ts(t_start), "source": source, "speaker": speaker,
-                "who": who, "bookmarked": False}
+                "who": who, "bookmarked": False,
+                "shown_at": round(self.clock(), 2)}        # caption latency = shown_at - t_end (measured, live)
         self._fill(line, res, [(0, t_start, 0)], s)
         hits = self._alert_hits(line["text"] + " " + line.get("translation", ""), s.get("alert_keywords", ""))
         if hits:
@@ -650,6 +735,7 @@ class Session:
         with self._lock:
             self._fill(line, res, op["pieces"], s)
             line["t_end"] = round(t_end, 2)
+            line["updated_at"] = round(self.clock(), 2)
             hits = self._alert_hits(line["text"] + " " + line.get("translation", ""), s.get("alert_keywords", ""))
             if hits:
                 line["alerts"] = hits

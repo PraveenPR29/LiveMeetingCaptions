@@ -175,3 +175,45 @@ backend\.venv\Scripts\python.exe benchmarks\hotword_eval.py synthetic_tech ami_i
 backend\.venv\Scripts\python.exe benchmarks\lid_eval.py --models small --langs en,ta,hi
 backend\.venv\Scripts\python.exe -m unittest discover -s tests
 ```
+
+## 10. Word-substitution errors and second-pass verification (follow-up review)
+
+**Reproducing the reported errors** ("increase" -> "comes", "more or less" -> "moral as"): not possible without the
+original audio. On synthetic speech (2 voices, 28 phrase sentences incl. look-alikes "comes", "moral") Kili got
+every phrase right, also with 5 dB noise and telephone bandwidth (24/24); only "more or less" cut out alone, without
+its sentence, failed (2/24, "more less") - the context loss that v1.1's sentence lines address. Likely causes in
+the reported meeting: v1.0 fragments without context, a distant webcam mic. Needed: the recording of that moment.
+
+**Does the model know when it is wrong?** (word confidence = the model's own token posteriors, 1,581 words of real
+English, 7.1% wrong): correct words average 0.975, wrong words 0.800. Flagging words < 0.9 catches 51% of wrong
+words and 7.4% of correct ones (69% of clips contain a flagged word). Half of the errors are made confidently -
+no confidence-triggered second pass can reach them.
+
+**What the model supports:** token- and word-level confidence (yes, used), timestamps (yes), exact likelihood of
+any text on any audio window (yes: TDT forward algorithm, `forced_score`), beam search / n-best (TDT supports it;
+not implemented here - an independent second model gives more independent alternatives), prompt-based context
+(Whisper, used). No confidence values are invented: engines without them report none.
+
+**Second pass** (`verify.py`, setting "Second-pass check"): uncertain words -> Whisper Large v3 Turbo re-reads the
+line with the meeting topic, custom words and previous sentences as context -> each differing span is scored by
+Parakeet on exactly that audio window (acoustic evidence) and by Whisper with context; accepted only when Whisper
+prefers it by >= 2 nats AND Parakeet loses <= 1 nat; never deletes heard words; at most +-1 word per change;
+first-pass text kept (`first_pass`, marked ✓ with the original on hover).
+
+Measured on 100 real clips (AMI, Earnings-22, EdAcc; thresholds chosen on even clips, reported on odd clips):
+
+| Policy | Held-out half | All 100 real clips | Changes |
+|---|---|---|---|
+| as first built (deletions allowed) | 11.92% -> 11.01% | 11.02% -> 10.40% | 13: 5 fixed, 4 worse, 4 neutral |
+| final (no deletions, +-1 word) | 11.92% -> 12.05% | 11.02% -> 10.77% | 6: 3 fixed, 1 worse, 2 neutral |
+
+Fixes were real ("ஸோ" -> "so", "எனோ?" -> "you know": English heard as Tamil script; "longdated" -> "long-dated"),
+but rare; deletions by Whisper of disfluent words made captions worse, hence excluded. Cost: ~6 s CPU per checked
+line, ~70% of lines checked. Conclusion: **no clear accuracy gain on these sets**, so the second pass ships
+**off by default**; it can be enabled and measured on real meetings with `benchmarks/transcribe_file.py`
+(with and without `--no-verify`) and `benchmarks/compare_apps.py`.
+
+**Competitor comparison**: framework and protocol in `docs/COMPETITIVE_BENCHMARK.md` and
+`benchmarks/compare_apps.py` (WER, CER, terms, numbers, proper nouns, sentence completeness, per language,
+latency). **No comparison has been run** - it needs recordings with Teams / Meet / Zoom / Windows Live Captions
+transcripts, so no claim about relative accuracy is made.

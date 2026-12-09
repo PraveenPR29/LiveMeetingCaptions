@@ -31,6 +31,10 @@ DEFAULTS = {
     "source": "both",            # both | system | mic
     "translate": False,          # also show an English translation of non-English speech (never replaces it)
     "numbers_as_digits": True,   # show spoken numbers as digits: "four point five percent" -> "4.5%"
+    "verify": False,             # second pass on uncertain English words (needs Whisper Large v3 Turbo; verify.py).
+                                 # Off by default: on 100 public clips it changed 6 lines (3 fixed, 1 worse) at
+                                 # ~6 s CPU per checked line - enable and measure on your own recordings
+    "meeting_topic": "",         # what meetings are about, e.g. "forex trading platform, MT5 support" (context only)
     # names / technical terms: boosted in decoding only when actually spoken (Parakeet), prompt for Whisper
     "custom_words": "MT5, MetaTrader, PostgreSQL, Python, API, Redis, WebSocket, Kubernetes, Forex, Leverage, "
                     "Margin, Liquidity, Commission, Withdrawal, Deposit",
