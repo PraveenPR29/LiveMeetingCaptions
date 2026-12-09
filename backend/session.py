@@ -802,4 +802,7 @@ class Session:
         while True:
             time.sleep(0.25)
             if self.running and self.capture:
-                self.emit({"type": "levels", "levels": self.capture.levels(), "elapsed": self.clock()})
+                try:                 # a glitch must not end the level meters for the rest of a long meeting
+                    self.emit({"type": "levels", "levels": self.capture.levels(), "elapsed": self.clock()})
+                except Exception:
+                    pass
