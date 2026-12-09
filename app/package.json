@@ -1,7 +1,7 @@
 {
   "name": "live-meeting-captions",
   "productName": "Live Captions",
-  "version": "1.2.0",
+  "version": "1.3.0",
   "description": "Live captions, speaker names, summaries and searchable transcripts for any meeting",
   "author": "Live Captions",
   "private": true,
