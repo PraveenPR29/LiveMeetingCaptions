@@ -9,6 +9,7 @@ before), and ends after END_SILENCE_S of non-speech; long monologues are cut at 
 (hard limit HARD_MAX_S). Utterances with less than MIN_SPEECH_S of detected speech are dropped (clicks, coughs).
 Joining utterances into full sentences / speaker turns happens in session.py.
 """
+import collections
 import threading
 import time
 import warnings
@@ -31,6 +32,7 @@ KEEP_TAIL_S = 0.3               # trailing silence kept after the last speech
 DIGITAL_SILENCE = 1e-4          # RMS below this is not even sent to the VAD
 AGC_TARGET = 0.05               # VAD input gain: recent peak level is lifted towards this RMS ...
 AGC_MAX_GAIN = 20.0             # ... by at most 26 dB
+HISTORY_S = 30.0                # raw audio kept per source (echo / duplicate check between the sources)
 AGC_DECAY = 0.98               # per 32 ms block: recovers in ~1.6 s, so a quiet speaker right after a loud one is lifted
 
 # fallback (only if the VAD model can't be loaded): v1.0 energy detector
@@ -52,12 +54,16 @@ class SourceStream(threading.Thread):
     """One audio source. Calls on_utterance(source, audio, t_start, t_end, speech_seconds) for each finished
     utterance and keeps current_audio() available for live (partial) captions."""
 
-    def __init__(self, name, on_utterance, clock, vad=None):
+    def __init__(self, name, on_utterance, clock, vad=None, taps=None, device=None):
         super().__init__(daemon=True, name=f"capture-{name}")
         self.source = name              # "system" or "mic"
         self.on_utterance = on_utterance
         self.clock = clock              # function -> seconds since meeting start
         self.vad = vad                  # SileroStream (per source) or None -> energy fallback
+        self.taps = list(taps or [])    # raw-audio listeners (recording, audio check): f(block)
+        self.device = device            # None = Windows default; for "system": an app-only capture object
+        self._hist = collections.deque(maxlen=int(HISTORY_S * SAMPLE_RATE / BLOCK))
+        self._hist_lock = threading.Lock()
         self._stop_evt = threading.Event()
         self._lock = threading.Lock()
         self._buf = []                  # blocks of the current utterance
@@ -71,6 +77,8 @@ class SourceStream(threading.Thread):
         self.error = None
 
     def _recorder(self):
+        if self.device is not None:                # e.g. app-only capture (process_loopback.py)
+            return self.device.recorder(samplerate=SAMPLE_RATE, channels=1, blocksize=BLOCK)
         if self.source == "system":
             spk = sc.default_speaker()
             dev = sc.get_microphone(id=str(spk.name), include_loopback=True)
@@ -121,7 +129,21 @@ class SourceStream(threading.Thread):
             self._noise = 0.98 * self._noise + 0.02 * rms
         return 1.0 if rms > threshold else 0.0
 
+    def audio_between(self, t0, t1):
+        """Raw audio of this source between meeting times t0 and t1 (last HISTORY_S seconds), or None."""
+        with self._hist_lock:
+            parts = [b for t, b in self._hist if t0 - BLOCK / SAMPLE_RATE <= t <= t1 + BLOCK / SAMPLE_RATE]
+        return np.concatenate(parts) if parts else None
+
     def _process(self, block):
+        t_now = self.clock()
+        with self._hist_lock:
+            self._hist.append((t_now, block))
+        for tap in self.taps:
+            try:
+                tap(block)
+            except Exception:
+                pass
         rms = float(np.sqrt(np.mean(block ** 2)) + 1e-9)
         self.level = min(1.0, rms * 12)
         p = self._speech_prob(block, rms)
@@ -169,9 +191,13 @@ class SourceStream(threading.Thread):
 
 
 class AudioCapture:
-    def __init__(self, sources, on_utterance, clock, vad_factory=None):
-        self.streams = [SourceStream(s, on_utterance, clock, vad_factory() if vad_factory else None)
-                        for s in sources]
+    def __init__(self, sources, on_utterance, clock, vad_factory=None, taps=None, devices=None):
+        taps, devices = taps or {}, devices or {}
+        self.streams = [SourceStream(s, on_utterance, clock, vad_factory() if vad_factory else None,
+                                     taps.get(s), devices.get(s)) for s in sources]
+
+    def stream(self, source):
+        return next((s for s in self.streams if s.source == source), None)
 
     def start(self):
         for s in self.streams:

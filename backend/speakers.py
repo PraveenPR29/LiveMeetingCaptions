@@ -25,6 +25,7 @@ VOICES_FILE = DATA_DIR / "voices.json"
 SAME_SPEAKER = 0.50        # cosine similarity to join an existing speaker
 MERGE_SPEAKERS = 0.60      # two speakers whose centroids are this similar are one person
 PROFILE_MATCH = 0.58       # stricter: to auto-label with a remembered name
+MY_VOICE = "__my_voice__"  # key of the PC user's own enrolled voice in voices.json
 MIN_NEW_SPEAKER_S = 1.5    # seconds of actual speech needed to create a new speaker
 MIN_UPDATE_S = 1.0         # only update a centroid with reasonably long speech
 MIN_RELIABLE_N = 2         # centroids built from fewer utterances are 'provisional'
@@ -129,11 +130,28 @@ class VoiceProfiles:
             self.path.write_text(json.dumps(self.data), encoding="utf-8")
 
     def names(self):
-        return [{"name": k, "samples": v.get("n", 1)} for k, v in sorted(self.data.items())]
+        return [{"name": k, "samples": v.get("n", 1)} for k, v in sorted(self.data.items()) if k != MY_VOICE]
+
+    # the PC user's own voice ("My voice" enrolment): tells the user apart from nearby people on the microphone
+    def my_voice(self):
+        p = self.data.get(MY_VOICE)
+        return _unit(np.asarray(p["emb"], np.float32)) if p else None
+
+    def set_my_voice(self, emb, seconds):
+        with self.lock:
+            self.data[MY_VOICE] = {"emb": [round(float(x), 5) for x in _unit(emb)], "n": 1, "seconds": seconds}
+            self._save()
+
+    def clear_my_voice(self):
+        with self.lock:
+            self.data.pop(MY_VOICE, None)
+            self._save()
 
     def match(self, emb):
         best, best_sim = None, PROFILE_MATCH
         for name, p in self.data.items():
+            if name == MY_VOICE:
+                continue
             sim = float(np.dot(emb, _unit(p["emb"])))
             if sim > best_sim:
                 best, best_sim = name, sim

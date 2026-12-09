@@ -29,8 +29,9 @@ from pathlib import Path
 import numpy as np
 
 from audio_capture import AudioCapture, SAMPLE_RATE
-from config import MODELS_DIR, TRANSCRIPTS_DIR
+from config import DATA_DIR, MODELS_DIR, TRANSCRIPTS_DIR
 from context_bias import apply_spelling, parse_custom_words
+from diagnostics import ECHO_DROP, ECHO_THRESHOLD, WavWriter, echo_score
 import verify
 from itn import numbers_to_digits
 from speakers import SpeakerEncoder, SpeakerTracker, VoiceProfiles
@@ -62,6 +63,8 @@ LID_SWITCH_PROB = 0.75           # a language switch needs this confidence, or t
 KILI_LANGS = {"en", "ta"}
 LEVEL_TARGET = 0.08              # speech RMS every utterance is levelled to before joining
 BACKLOG_WARN_S = 30.0            # warn when this much audio waits for recognition
+MY_VOICE_ACCEPT = 0.35           # voice-print similarity to the enrolled user: "You" (98.9% of the user's lines,
+MY_VOICE_REJECT = 0.20           # 0% of other people in benchmarks/voice_gate_eval.py); below REJECT: "Nearby"
 VERIFY_MODEL = "large-v3-turbo"  # second pass (independent model with a strong language model)
 VERIFY_THREADS = 6               # fewer CPU threads than live recognition, so live captions stay responsive
 AUTOSAVE_EVERY_S = 10.0
@@ -320,8 +323,23 @@ class Session:
         self._prepare_engine(s["language"])
         self._t0 = time.time()
         vad_factory = self.vad.stream if self.vad is not None else None
-        self.capture = AudioCapture(sources, self._on_utterance, self.clock, vad_factory)
-        errors = self.capture.start()
+        taps, self._writers = {}, []
+        if s.get("save_audio"):                           # opt-in: raw audio of each source, kept on this PC
+            rec_dir = DATA_DIR / "recordings"
+            for src in sources:
+                w = WavWriter(rec_dir / f"{self.meeting['id']}_{src}.wav")
+                self._writers.append(w)
+                taps[src] = [w.write]
+            self.meeting["recordings"] = [w.path.name for w in self._writers]
+        devices, errors = {}, []
+        if "system" in sources and s.get("system_audio", "all") == "apps":
+            try:                                          # only the meeting apps' sound (Windows 10 2004+)
+                import process_loopback
+                devices["system"] = process_loopback.AppsLoopback(s.get("meeting_apps") or None)
+            except Exception as e:
+                errors.append(f"system: app-only capture unavailable, using all system sound ({e})")
+        self.capture = AudioCapture(sources, self._on_utterance, self.clock, vad_factory, taps, devices)
+        errors += self.capture.start()
         self.running = True
         self._worker_done = threading.Event()
         threading.Thread(target=self._worker, daemon=True, name="transcriber").start()
@@ -335,6 +353,8 @@ class Session:
         if not self.running:
             return {"ok": False, "error": "Not running"}
         self.capture.stop()
+        for w in getattr(self, "_writers", []):
+            w.close()
         self.running = False
         self._q.put(None)                 # worker finishes every waiting utterance, then exits
         self._worker_done.wait(timeout=120)
@@ -516,8 +536,34 @@ class Session:
         defer: more audio of this source is waiting, so a joined line is only extended (recognised later)."""
         s = self.get_settings()
         st = self._src_state(source)
+        raw = audio
+        flags = {}
+        if source == "mic":
+            # 1. the microphone hearing the meeting audio from the speakers (duplicate remote speech)?
+            echo = self._echo_score(raw, t_start, t_end)
+            if echo is not None and echo >= ECHO_DROP:
+                self._count("echo_dropped")
+                self.emit({"type": "partial_clear", "source": source})
+                return
+            if echo is not None and echo >= ECHO_THRESHOLD:
+                flags["echo"] = round(echo, 2)
+            # 2. the enrolled user, or a nearby person?
+            gate = self._voice_gate(raw, s)
+            if gate is not None:
+                who, sim = gate
+                flags["voice_match"] = round(sim, 2)
+                if who == "nearby":
+                    self._count("nearby")
+                    if s.get("nearby_voices", "label") == "hide":
+                        self.emit({"type": "partial_clear", "source": source})
+                        return
+                    flags["nearby"] = True
+                elif who == "uncertain":
+                    flags["overlap"] = True              # other voices at the same time: treat words with care
         audio = self._level(audio)
         sid = self._speaker_for(source, audio)
+        if source == "mic" and "voice_match" in flags:
+            sid = "nearby" if flags.get("nearby") else "you"
         op = st["open"]
         joinable = (op is not None and t_start - op["t_end"] <= TURN_GAP_S
                     and (sid is None or op["sid"] is None or sid == op["sid"])
@@ -537,6 +583,7 @@ class Session:
             if not res["text"]:
                 return                                   # nothing new understood: keep the line as it was
             op["kres"] = res
+            op["line"].update(flags)
             self._update_line(op, res, t_end, s)
             return
         if op is not None and op.get("stale"):           # a deferred line still needs its final recognition
@@ -548,10 +595,11 @@ class Session:
         if not res["text"]:
             self.emit({"type": "partial_clear", "source": source})
             return
-        if source == "mic" and self._is_echo(res["text"], t_start):
+        if source == "mic" and self._is_echo(res["text"], t_start, strict=("echo" not in flags)):
+            self._count("echo_dropped")                  # same words as the meeting audio at the same time
             self.emit({"type": "partial_clear", "source": source})
             return
-        line = self._new_line(source, sid, res, t_start, t_end, s)
+        line = self._new_line(source, sid, res, t_start, t_end, s, flags)
         st["open"] = {"line": line, "audio": audio, "t_end": t_end, "sid": sid,
                       "pieces": [(0, t_start, len(audio))], "kres": res}
 
@@ -662,6 +710,10 @@ class Session:
             return None
 
     def _who(self, source, sid):
+        if sid == "you":
+            return "you", "You"
+        if sid == "nearby":
+            return "nearby", "Nearby voice"
         if sid and self.tracker:
             self._last_sid[source] = sid
             return sid, self.tracker.name(sid)
@@ -704,12 +756,13 @@ class Session:
             if tr:
                 line["translation"] = tr
 
-    def _new_line(self, source, sid, res, t_start, t_end, s):
+    def _new_line(self, source, sid, res, t_start, t_end, s, flags=None):
         speaker, who = self._who(source, sid)
         line = {"type": "caption", "id": len(self.meeting["lines"]), "t": round(t_start, 2),
                 "t_end": round(t_end, 2), "ts": fmt_ts(t_start), "source": source, "speaker": speaker,
                 "who": who, "bookmarked": False,
                 "shown_at": round(self.clock(), 2)}        # caption latency = shown_at - t_end (measured, live)
+        line.update(flags or {})                           # echo / nearby / overlap evidence (never hidden silently)
         self._fill(line, res, [(0, t_start, 0)], s)
         hits = self._alert_hits(line["text"] + " " + line.get("translation", ""), s.get("alert_keywords", ""))
         if hits:
@@ -794,11 +847,47 @@ class Session:
                            "text": res["text"], "language": res.get("language")})
             return                                       # one preview per idle tick keeps the CPU free
 
-    def _is_echo(self, text, t):
-        """Without headphones the mic hears the speakers: drop mic lines that repeat system lines."""
+    def _is_echo(self, text, t, strict=True):
+        """Mic line repeating a meeting-audio line from the same moment (text check). strict: no audio evidence of
+        echo, so the words must match closely; with audio evidence (echo score >= threshold) a looser match."""
         recent = [l["text"].lower() for l in self.meeting["lines"][-8:]
                   if l["type"] == "caption" and l["source"] == "system" and abs(l["t"] - t) < 15]
-        return any(difflib.SequenceMatcher(None, text.lower(), r).ratio() > 0.6 for r in recent)
+        need = 0.6 if strict else 0.45
+        return any(difflib.SequenceMatcher(None, text.lower(), r).ratio() > need for r in recent)
+
+    def _echo_score(self, raw, t0, t1):
+        """Spectral-shape match between this mic utterance and the meeting audio played at the same time."""
+        sys_stream = self.capture.stream("system") if self.capture is not None and hasattr(self.capture, "stream") \
+            else None
+        if sys_stream is None:
+            return None
+        seg = sys_stream.audio_between(t0, t1)
+        if seg is None or len(seg) < SAMPLE_RATE // 2:
+            return None
+        n = min(len(seg), len(raw))
+        return echo_score(raw[:n], seg[:n])[0]
+
+    def _voice_gate(self, raw, s):
+        """('you' | 'uncertain' | 'nearby', similarity) when a voice is enrolled and the gate is on, else None."""
+        if s.get("nearby_voices", "label") == "off" or self.speaker_enc is None:
+            return None
+        me = self.profiles.my_voice() if hasattr(self.profiles, "my_voice") else None
+        if me is None or len(raw) < SAMPLE_RATE * 0.8:
+            return None                                  # too short to judge: treat as before
+        try:
+            sim = float(np.dot(me, self.speaker_enc.embed(raw)))
+        except Exception:
+            return None
+        if sim >= MY_VOICE_ACCEPT:
+            return "you", sim
+        if sim >= MY_VOICE_REJECT:
+            return "uncertain", sim
+        return "nearby", sim
+
+    def _count(self, key):
+        if self.meeting is not None:
+            st = self.meeting.setdefault("source_stats", {})
+            st[key] = st.get(key, 0) + 1
 
     # ---------------------------------------------------------------- speakers
     def _sync_speakers_locked(self):

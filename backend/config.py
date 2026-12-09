@@ -35,6 +35,11 @@ DEFAULTS = {
                                  # Off by default: on 100 public clips it changed 6 lines (3 fixed, 1 worse) at
                                  # ~6 s CPU per checked line - enable and measure on your own recordings
     "meeting_topic": "",         # what meetings are about, e.g. "forex trading platform, MT5 support" (context only)
+    # Audio sources
+    "system_audio": "all",       # all (everything the PC plays) | apps (only the meeting apps below: no videos/ads)
+    "meeting_apps": "Teams.exe, ms-teams.exe, Zoom.exe, Webex.exe, chrome.exe, msedge.exe, firefox.exe, Slack.exe",
+    "nearby_voices": "label",    # microphone, once "My voice" is recorded: label | hide | off
+    "save_audio": False,         # keep the raw audio of each source (diagnosis; stays on this PC)
     # names / technical terms: boosted in decoding only when actually spoken (Parakeet), prompt for Whisper
     "custom_words": "MT5, MetaTrader, PostgreSQL, Python, API, Redis, WebSocket, Kubernetes, Forex, Leverage, "
                     "Margin, Liquidity, Commission, Withdrawal, Deposit",

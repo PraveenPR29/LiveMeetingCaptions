@@ -147,6 +147,43 @@
       (a second model re-listens; a word changes only when the audio supports it. Marked ✓, hover to see the first
       version)</label>
 
+    <h3>Audio sources 🎧</h3>
+    <label>Meeting audio <select name="system_audio">
+      <option value="all">Everything this PC plays</option>
+      <option value="apps">Only the meeting apps (videos, ads and music elsewhere are ignored)</option>
+    </select></label>
+    <label>Meeting apps (for "Only the meeting apps")
+      <input name="meeting_apps" placeholder="Teams.exe, Zoom.exe, chrome.exe"></label>
+    <p class="muted">A browser counts as one app: with Google Meet in Chrome, a video in another Chrome tab is still
+      heard. Teams and Zoom desktop apps are fully separated. Needs Windows 10 (2004) or later.</p>
+    <div class="aibox">
+      <div class="aistate"><b>My voice</b>&nbsp;<span class="muted" id="myVoiceState">checking…</span></div>
+      <p class="muted">Record your voice once, so the microphone can tell you apart from people near you. Press
+        Record and read aloud for 15 seconds, e.g.: "Good morning everyone. Today we will review the margin
+        requirement, the MT5 server update, and the deposit and withdrawal reports. Please share your updates."</p>
+      <div class="row"><button type="button" class="small" id="myVoiceRec">● Record my voice (15 s)</button>
+        <button type="button" class="small ghost" id="myVoiceDel">Remove</button></div>
+    </div>
+    <label>Other voices on my microphone <select name="nearby_voices">
+      <option value="label">Show them, labelled "Nearby voice"</option>
+      <option value="hide">Hide them</option>
+      <option value="off">Don't check (everything on the mic is "You")</option>
+    </select></label>
+    <label class="check"><input type="checkbox" name="save_audio"> Save meeting audio (for checking wrong words;
+      stays on this PC, in the recordings folder)</label>
+    <div class="aibox">
+      <div class="aistate"><b>Audio check</b></div>
+      <div class="row"><select id="diagScenario">
+        <option value="mic">Microphone: I speak, nothing playing</option>
+        <option value="system">Meeting audio: a video / the meeting plays, I stay quiet</option>
+        <option value="both">Both: audio plays while I speak</option>
+        <option value="background">A person near me speaks, I stay quiet</option>
+        <option value="overlap">I and a person near me speak at the same time</option>
+        <option value="echo">Audio on loudspeakers (no headphones), I stay quiet</option>
+      </select><button type="button" class="small" id="diagRun">Run 10 s check</button></div>
+      <div id="diagOut" class="muted"></div>
+    </div>
+
     <h3>Speakers 👥</h3>
     <label class="check"><input type="checkbox" name="speaker_names"> Tell speakers apart (Speaker 1, Speaker 2…)</label>
     <label class="check"><input type="checkbox" name="remember_voices"> Remember voices I name, for future meetings</label>

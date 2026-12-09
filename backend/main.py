@@ -177,6 +177,63 @@ def get_settings():
     return load_settings()
 
 
+# ---------------------------------------------------------------- audio check + "My voice"
+def _system_devices():
+    s = load_settings()
+    if s.get("system_audio") == "apps":
+        import process_loopback
+        return {"system": process_loopback.AppsLoopback(s.get("meeting_apps") or None)}
+    return {}
+
+
+@app.post("/api/diagnostics/check")
+def diagnostics_check(body: dict | None = None):
+    """Record both sources for a few seconds (not during captions), save WAVs and report levels, noise,
+    clipping, speech, overlap and echo, with advice."""
+    import diagnostics
+    if session.running:
+        raise HTTPException(409, "Stop captions first")
+    body = body or {}
+    seconds = max(3, min(30, int(body.get("seconds", 10))))
+    from config import DATA_DIR
+    return diagnostics.run_check(body.get("scenario", "both"), seconds, DATA_DIR / "diagnostics", session.vad,
+                                 _system_devices())
+
+
+@app.get("/api/my-voice")
+def my_voice_state():
+    p = session.profiles.data.get("__my_voice__")
+    return {"enrolled": p is not None, "seconds": (p or {}).get("seconds")}
+
+
+@app.post("/api/my-voice/record")
+def my_voice_record(body: dict | None = None):
+    """Record the user's voice from the microphone (15 s reading) and store its voice print (on this PC only)."""
+    import diagnostics
+    import numpy as np
+    if session.running:
+        raise HTTPException(409, "Stop captions first")
+    if session.speaker_enc is None or session.vad is None:
+        raise HTTPException(503, "Speech models are still loading")
+    seconds = max(8, min(40, int((body or {}).get("seconds", 15))))
+    audio, errors = diagnostics.record_sources(seconds, sources=("mic",))
+    x = audio["mic"]
+    p = session.vad.probs(x)
+    speech = np.concatenate([x[i * 512:(i + 1) * 512] for i in range(len(p)) if p[i] >= 0.5]) if len(p) else x[:0]
+    if len(speech) < 6 * 16000:
+        return {"ok": False, "error": f"Only {len(speech) / 16000:.1f} s of speech heard - speak for the whole time "
+                                      f"(nearer the microphone)", "errors": errors}
+    emb = session.speaker_enc.embed(speech)
+    session.profiles.set_my_voice(emb, round(len(speech) / 16000, 1))
+    return {"ok": True, "speech_seconds": round(len(speech) / 16000, 1)}
+
+
+@app.delete("/api/my-voice")
+def my_voice_clear():
+    session.profiles.clear_my_voice()
+    return {"ok": True}
+
+
 @app.put("/api/settings")
 def put_settings(body: dict):
     old = load_settings()

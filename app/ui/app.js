@@ -43,7 +43,7 @@ async function exportMeeting(m, fmtName) {
 // ------------------------------------------------------------ caption rendering
 function lineEl(l, opts = {}) {
   const d = document.createElement('div');
-  d.className = `line ${l.source === 'mic' ? 'you' : ''} ${l.bookmarked ? 'star' : ''} ${l.alerts?.length ? 'alert' : ''}`;
+  d.className = `line ${l.source === 'mic' ? 'you' : ''} ${l.bookmarked ? 'star' : ''} ${l.alerts?.length ? 'alert' : ''} ${l.nearby ? 'nearby' : ''}`;
   d.dataset.id = l.id; d.dataset.ts = l.ts;
   const reEsc = s => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
   const q = opts.highlight, kws = l.alerts || [];
@@ -56,6 +56,8 @@ function lineEl(l, opts = {}) {
   const sid = speakerId(l);
   d.innerHTML = `<div class="meta"><span>${esc(l.ts)}</span><span class="who" title="Click to rename / fix speaker" style="--spk:${spkColor(sid)}">${esc(l.who)}</span>` +
     `<span class="lang">${esc(l.language_name || l.language || '')}</span>` +
+    (l.overlap ? `<span class="flag" title="Other voices were speaking at the same time: some words may be wrong">⚠ overlap</span>` : '') +
+    (l.echo ? `<span class="flag" title="The microphone also heard the meeting audio (no headphones?)">⚠ echo</span>` : '') +
     `<button class="starbtn" title="Bookmark">⭐</button></div>` +
     `<div class="text"${l.first_pass ? ` title="Checked with a second model. First recognised as: ${esc(l.first_pass)}"` : ''}>${hl(l.text)}${l.first_pass ? ' <span class="fixed" aria-label="corrected">✓</span>' : ''}</div>` +
     (l.translation ? `<div class="tr">→ ${hl(l.translation)}</div>` : '');
@@ -353,6 +355,39 @@ function applySettings() {
   renderLangPick();
   desk?.win('protect', S.hide_from_screen_share);
 }
+// ------------------------------------------------------------ My voice + audio check
+async function refreshMyVoice() {
+  try {
+    const r = await api('/api/my-voice');
+    $('myVoiceState').textContent = r.enrolled ? `recorded ✓ (${r.seconds} s of speech)` : 'not recorded';
+  } catch { $('myVoiceState').textContent = ''; }
+}
+$('myVoiceRec').onclick = async () => {
+  const b = $('myVoiceRec'); b.disabled = true; b.textContent = '● Recording… read aloud';
+  try {
+    const r = await post('/api/my-voice/record', { seconds: 15 });
+    toast(r.ok ? `Voice recorded (${r.speech_seconds} s of speech)` : r.error, 5000);
+  } catch (e) { toast('Could not record: ' + e.message, 5000); }
+  b.disabled = false; b.textContent = '● Record my voice (15 s)'; refreshMyVoice();
+};
+$('myVoiceDel').onclick = async () => { await api('/api/my-voice', { method: 'DELETE' }); refreshMyVoice(); };
+$('diagRun').onclick = async () => {
+  const b = $('diagRun'), out = $('diagOut'); b.disabled = true; out.textContent = 'Recording 10 s…';
+  try {
+    const m = await post('/api/diagnostics/check', { scenario: $('diagScenario').value, seconds: 10 });
+    const row = (n, x) => x ? `<div><b>${n}</b>: speech ${x.speech_pct ?? '?'}% · voice ${x.speech_level_dbfs ?? '?'} dBFS · ` +
+      `background ${x.noise_floor_dbfs ?? '?'} dBFS · SNR ${x.snr_db ?? '?'} dB · clipping ${x.clipping_pct}%</div>` : '';
+    out.innerHTML = row('Microphone', m.mic) + row('Meeting audio', m.system) +
+      (m.echo ? `<div><b>Echo</b>: ${m.echo.mic_hears_speakers ? 'the microphone hears the speakers' : 'none'} ` +
+        `(score ${m.echo.score}, ${m.echo.delay_ms} ms)</div>` : '') +
+      (m.overlap_pct !== undefined ? `<div><b>Both at once</b>: ${m.overlap_pct}% of the time</div>` : '') +
+      `<div>➜ ${m.advice.map(esc).join('<br>➜ ')}</div><div>Saved: ${esc(m.files.join(', '))}</div>` +
+      (m.errors?.length ? `<div>⚠ ${esc(m.errors.join('; '))}</div>` : '');
+  } catch (e) { out.textContent = 'Check failed: ' + e.message; }
+  b.disabled = false;
+};
+refreshMyVoice();
+
 // "Meeting languages" checkboxes <-> hidden settings field "languages" (comma separated, English first)
 const MEETING_LANGS = [['en', 'English'], ['ta', 'Tamil'], ['hi', 'Hindi'], ['te', 'Telugu'], ['kn', 'Kannada'],
   ['ml', 'Malayalam'], ['bn', 'Bengali'], ['mr', 'Marathi'], ['gu', 'Gujarati'], ['pa', 'Punjabi']];
