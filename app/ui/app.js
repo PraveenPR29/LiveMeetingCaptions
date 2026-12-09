@@ -58,6 +58,7 @@ function lineEl(l, opts = {}) {
     `<span class="lang">${esc(l.language_name || l.language || '')}</span>` +
     (l.overlap ? `<span class="flag" title="Other voices were speaking at the same time: some words may be wrong">⚠ overlap</span>` : '') +
     (l.echo ? `<span class="flag" title="The microphone also heard the meeting audio (no headphones?)">⚠ echo</span>` : '') +
+    (l.language_doubt ? `<span class="flag" title="Low confidence: this may be a language that is not in Settings > Meeting languages">⚠ language?</span>` : '') +
     `<button class="starbtn" title="Bookmark">⭐</button></div>` +
     `<div class="text"${l.first_pass ? ` title="Checked with a second model. First recognised as: ${esc(l.first_pass)}"` : ''}>${hl(l.text)}${l.first_pass ? ' <span class="fixed" aria-label="corrected">✓</span>' : ''}</div>` +
     (l.translation ? `<div class="tr">→ ${hl(l.translation)}</div>` : '');

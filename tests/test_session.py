@@ -177,6 +177,21 @@ class Filters(unittest.TestCase):
         self.assertIsNone(S.Session._junk_reason({"text": "we will ship the api next week", "avg_logprob": -2.0}, e))
 
 
+class WrongLanguage(unittest.TestCase):
+    def test_warning_after_consistently_low_confidence(self):
+        eng = FakeEngine("kili", avg_logprob=-0.05)
+        s, st, ev = make_session(engines={"kili": eng})
+        for i in range(3):
+            utt(s, "system", 10.0 * i, 2.0)
+        self.assertFalse(any(e["type"] == "warning" for e in ev))
+        eng.avg_logprob = -0.7                         # e.g. Hindi through the English/Tamil model
+        for i in range(3, 6):
+            utt(s, "system", 10.0 * i, 2.0)
+        self.assertTrue(any(e["type"] == "warning" and "Meeting languages" in e["message"] for e in ev))
+        self.assertTrue(s.meeting["lines"][-1]["language_doubt"])
+        self.assertNotIn("language_doubt", s.meeting["lines"][0])
+
+
 class Worker(unittest.TestCase):
     def run_worker(self, s, items):
         s._q = queue.Queue()

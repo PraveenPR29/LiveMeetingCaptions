@@ -63,6 +63,7 @@ LID_SWITCH_PROB = 0.75           # a language switch needs this confidence, or t
 KILI_LANGS = {"en", "ta"}
 LEVEL_TARGET = 0.08              # speech RMS every utterance is levelled to before joining
 BACKLOG_WARN_S = 30.0            # warn when this much audio waits for recognition
+WRONG_LANGUAGE_LOGPROB = -0.35   # Kili line confidence below this = probably not English/Tamil (see _check_language)
 MY_VOICE_ACCEPT = 0.35           # voice-print similarity to the enrolled user: "You" (98.9% of the user's lines,
 MY_VOICE_REJECT = 0.20           # 0% of other people in benchmarks/voice_gate_eval.py); below REJECT: "Nearby"
 VERIFY_MODEL = "large-v3-turbo"  # second pass (independent model with a strong language model)
@@ -765,6 +766,24 @@ class Session:
             if tr:
                 line["translation"] = tr
 
+    def _check_language(self, line, res):
+        """Speech in a language the active model does not know gives consistently low confidence (measured: Hindi
+        through the English/Tamil model: avg log-prob -0.39 to -0.99, median -0.66; real English / Tamil: median
+        -0.02 to -0.05, worst clip -0.47). 3 of the last 4 lines below the limit -> one warning + a mark on those
+        lines. Captions are not changed."""
+        if res.get("engine") != "kili" or res.get("avg_logprob") is None:
+            return
+        low = res["avg_logprob"] < WRONG_LANGUAGE_LOGPROB
+        if low:
+            line["language_doubt"] = True
+        recent = self.__dict__.setdefault("_lang_low", [])
+        recent.append(low)
+        del recent[:-4]
+        if sum(recent) >= 3:
+            self._warn_once("wrong_language",
+                            "This doesn't sound like English or Tamil. If people are speaking another language, add it "
+                            "in Settings > Meeting languages (or choose it in the language box).")
+
     def _new_line(self, source, sid, res, t_start, t_end, s, flags=None):
         speaker, who = self._who(source, sid)
         line = {"type": "caption", "id": len(self.meeting["lines"]), "t": round(t_start, 2),
@@ -773,6 +792,7 @@ class Session:
                 "shown_at": round(self.clock(), 2)}        # caption latency = shown_at - t_end (measured, live)
         line.update(flags or {})                           # echo / nearby / overlap evidence (never hidden silently)
         self._fill(line, res, [(0, t_start, 0)], s)
+        self._check_language(line, res)
         hits = self._alert_hits(line["text"] + " " + line.get("translation", ""), s.get("alert_keywords", ""))
         if hits:
             line["alerts"] = hits
