@@ -18,6 +18,24 @@ LANGS = {"hi", "te", "kn", "ml", "bn", "mr", "gu", "pa", "ta"}
 FILES = ["model.int8.opt.onnx", "model.int8.opt.onnx.data", "vocab.txt", "mel_filters.json", "hanning_window.json"]
 
 
+def mel_filterbank(n_mels, n_fft, sr=16000):
+    """librosa.filters.mel(norm='slaney', htk=False), as NeMo uses. Matches the reference export to 7e-8."""
+    def hz2mel(f):
+        f = np.asarray(f, np.float64)
+        return np.where(f >= 1000, 15 + np.log(np.maximum(f, 1e-10) / 1000) / (np.log(6.4) / 27), f / (200 / 3))
+
+    def mel2hz(m):
+        m = np.asarray(m, np.float64)
+        return np.where(m >= 15, 1000 * np.exp((np.log(6.4) / 27) * (m - 15)), m * (200 / 3))
+    ff = np.fft.rfftfreq(n_fft, 1 / sr)
+    mf = mel2hz(np.linspace(hz2mel(0), hz2mel(sr / 2), n_mels + 2))
+    fd = np.diff(mf)
+    r = mf[:, None] - ff[None, :]
+    w = np.maximum(0, np.minimum(-r[:n_mels] / fd[:n_mels, None], r[2:] / fd[1:, None]))
+    w *= (2 / (mf[2:] - mf[:n_mels]))[:, None]
+    return w.astype(np.float32)
+
+
 def downloaded(root, lang):
     return all((Path(root) / lang / f).exists() for f in FILES)
 
@@ -35,11 +53,13 @@ class IndicCTC:
     def __init__(self, root, lang, threads=None, preemph=0.97):
         d = Path(root) / lang
         self.lang = lang
-        self.fb = np.asarray(json.loads((d / "mel_filters.json").read_text()), np.float32).T     # [80, 257]
-        win = np.asarray(json.loads((d / "hanning_window.json").read_text()), np.float32)
+        # Front end = AI4Bharat/NeMo reference (AudioToMelSpectrogramPreprocessor, read from the official TorchScript
+        # export): Slaney-normalised 80-mel filterbank and a symmetric 400-sample Hann window. The packs' own
+        # mel_filters.json / hanning_window.json differ (other scaling, periodic window) and cost ~1/3 more errors
+        # (Tamil CER 6.8% -> 5.3%, Hindi 2.9% -> 1.8% on 12 clips each), so they are not used.
+        self.fb = mel_filterbank(80, 512)                                          # [80, 257]
         self.win = np.zeros(512, np.float32)
-        off = (512 - len(win)) // 2
-        self.win[off:off + len(win)] = win
+        self.win[56:456] = np.hanning(400).astype(np.float32)
         self.preemph = preemph
         self.vocab = [line.rsplit(" ", 1)[0] for line in (d / "vocab.txt").read_text(encoding="utf-8").splitlines()]
         self.blank = len(self.vocab) - 1
@@ -53,12 +73,12 @@ class IndicCTC:
         n = len(x)
         if self.preemph:
             x = np.concatenate([x[:1], x[1:] - self.preemph * x[:-1]])
-        x = np.pad(x, (256, 256))
+        x = np.pad(x, (256, 256), mode="reflect" if n > 256 else "constant")    # reference: reflect padding
         frames = np.lib.stride_tricks.sliding_window_view(x, 512)[::160] * self.win
         spec = np.fft.rfft(frames, axis=-1)
         power = (spec.real ** 2 + spec.imag ** 2).astype(np.float32)
         m = np.log(self.fb @ power.T + 2.0 ** -24)
-        t = max(n // 160, 1)
+        t = min(max(n // 160 + 1, 1), m.shape[1])                                # reference: n // hop + 1 frames
         mean = m[:, :t].mean(axis=1, keepdims=True)
         std = np.sqrt(((m[:, :t] - mean) ** 2).sum(axis=1, keepdims=True) / max(t - 1, 1)) + 1e-5
         m = (m - mean) / std
