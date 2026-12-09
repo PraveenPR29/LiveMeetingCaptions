@@ -15,3 +15,6 @@ __pycache__/
 *.log
 design/node_modules/
 
+benchmarks/data/
+benchmarks/results/*.json
+

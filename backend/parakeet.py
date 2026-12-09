@@ -11,12 +11,22 @@ It has the same small interface as WhisperONNX (encode / decode / is_junk) so th
 import json
 import os
 import re
+import unicodedata
 from pathlib import Path
 
 import numpy as np
 import onnxruntime as ort
 
+from context_bias import BPETokenizer, apply_spelling, build_graph
+
 SR = 16000
+FRAME_S = 0.08          # one encoder frame = 10 ms hop x 8 subsampling
+BIAS_MARGIN = 2.5       # nats the boosted path may lose vs the unboosted one, per custom word it introduces
+
+
+def _logsumexp(x):
+    m = x.max()
+    return m + np.log(np.exp(x - m).sum())
 REPO = "shrirajh/parakeet-tamil-kili"
 FILES = ["onnx/meta.json", "onnx/frontend.npz", "onnx/dec.npz", "onnx/encoder_int8.onnx", "onnx/encoder_int8.onnx.data"]
 TAMIL = re.compile(r"[஀-௿]")
@@ -115,6 +125,19 @@ class ParakeetONNX:
         self.enc = ort.InferenceSession(str(d / "encoder_int8.onnx"), so, providers=["CPUExecutionProvider"])
         self.dec = Decoder(dict(np.load(d / "dec.npz", allow_pickle=False)))
         self.special = {i for i, p in enumerate(self.pieces) if p.startswith("<") and p.endswith(">")}
+        # SentencePiece BPE: pieces are stored in merge order, so -index ranks merges exactly like the scores in
+        # tokenizer.vocab (verified identical on English, technical and Tamil words)
+        self.tokenizer = BPETokenizer(self.pieces, [-i for i in range(len(self.pieces))])
+        self._graph, self._graph_key = None, None
+        self.hotwords_used = []
+
+    # --- custom vocabulary
+    def set_hotwords(self, words, token_bonus=1.5):
+        key = (tuple(words), token_bonus)
+        if key == self._graph_key:
+            return
+        g, used = build_graph(words, self.tokenizer, token_bonus)
+        self._graph, self._graph_key, self.hotwords_used = (None if g.empty else g), key, used
 
     # --- same shape as WhisperONNX: encode(audio) -> encoder output, decode(enc, ...) -> result dict
     def encode(self, audio):
@@ -122,31 +145,111 @@ class ParakeetONNX:
         f, n = self.enc.run(None, {"feats": feats, "flen": flen})
         return f[0], int(n[0])
 
-    def decode(self, enc_out, language=None, task="transcribe", prompt="", max_tokens=None, **_):
-        f, n = enc_out
-        ids, frames = self._greedy(f, n)
-        text = "".join(self.pieces[i] for i in ids if i not in self.special).replace("▁", " ")
-        text = re.sub(r"\s+", " ", text).strip()
-        ta, la = len(TAMIL.findall(text)), len(LATIN.findall(text))
-        lang = "ta" if ta > la else "en"
-        # crude "nothing was said" signal: very little text for a lot of audio
-        speech_frames = max(1, n)
-        return {"text": text, "language": lang, "lang_prob": 1.0,
-                "no_speech": 0.0 if text else 1.0, "avg_logprob": 0.0,
-                "density": len(ids) / speech_frames}
+    def decode(self, enc_out, language=None, task="transcribe", prompt="", max_tokens=None, hotwords=None, **_):
+        """Greedy TDT decoding (the model's reference decoding), plus optional custom-word boosting.
 
-    def _greedy(self, f, t_end):
+        Returns text, language ('ta' / 'en', mixed=True when both scripts are present), genuine confidence
+        (avg_logprob = mean log-probability of the emitted tokens; no_speech when nothing was emitted),
+        word timestamps (seconds from the start of the audio) and, when boosting changed the text, raw_text =
+        the unboosted model output."""
+        f, n = enc_out
+        if hotwords is not None:
+            self.set_hotwords(hotwords)
+        raw = self._greedy(f, n)
+        best, boosted = raw, False
+        if self._graph is not None:
+            b = self._greedy(f, n, self._graph)
+            if b["ids"] != raw["ids"]:
+                # keep the boosted result only if (1) it contains more complete custom words than the plain output
+                # (a partial match must not change other words) and (2) the model itself rates it nearly as likely
+                # (scores without the bonus): BIAS_MARGIN nats allowed per custom word gained
+                gained = self._count_phrases(b["ids"]) - self._count_phrases(raw["ids"])
+                if gained > 0 and b["score"] >= raw["score"] - BIAS_MARGIN * gained:
+                    best, boosted = b, True
+        res = self._result(best, n)
+        if self._graph is not None:
+            spelled = apply_spelling(res["text"], self.hotwords_used)
+            if spelled != res["text"] or boosted:
+                res["raw_text"] = self._text(raw["ids"])          # the model's own output, kept unchanged
+            res["text"] = spelled
+            res["words"] = [[apply_spelling(w, self.hotwords_used), s, e] for w, s, e in res["words"]]
+        res["boosted"] = boosted
+        return res
+
+    def _text(self, ids):
+        text = "".join(self.pieces[i] for i in ids if i not in self.special).replace("▁", " ")
+        return re.sub(r"\s+", " ", text).strip()
+
+    def _result(self, r, n):
+        text = self._text(r["ids"])
+        ta, la = len(TAMIL.findall(text)), len(LATIN.findall(text))
+        letters = max(1, ta + la)
+        lang = "ta" if ta >= la and ta else "en"
+        mixed = ta > 0 and la > 0 and min(ta, la) / letters >= 0.15
+        lps = r["token_lp"]
+        return {"text": text, "language": lang, "mixed": mixed, "lang_prob": 1.0,
+                "no_speech": 0.0 if r["ids"] else 1.0,
+                "avg_logprob": float(np.mean(lps)) if lps else 0.0,
+                "min_logprob": float(np.min(lps)) if lps else 0.0,
+                "words": self._words(r["ids"], r["ts"])}
+
+    def _words(self, ids, ts):
+        out = []
+        for i, (t, d) in zip(ids, ts):
+            if i in self.special:
+                continue
+            p = self.pieces[i]
+            core = p.lstrip("▁")
+            if out and core and not any(unicodedata.category(c)[0] in "LMN" for c in core):
+                out[-1][0] += core                      # punctuation joins the previous word
+                continue
+            if p.startswith("▁") or not out:
+                out.append([core, t, t + d])
+            else:
+                out[-1][0] += p
+                out[-1][2] = t + d
+        return [[w, round(s * FRAME_S, 2), round(max(e, s + 1) * FRAME_S, 2)] for w, s, e in out if w]
+
+    def _count_phrases(self, ids):
+        g, s, c = self._graph, 0, 0
+        for i in ids:
+            s = g.step(s, i)
+            c += g.end[s]
+        return c
+
+    def _greedy(self, f, t_end, graph=None):
+        """Greedy TDT (NeMo semantics). With a context graph, a token that continues a custom word gets a bonus,
+        but only in the choice BETWEEN non-blank tokens: whether a token is emitted at all (blank vs non-blank) and
+        the durations always follow the unboosted model, so boosting can change a word but never insert one.
+        `score` is the path's log-probability under the model WITHOUT any bonus."""
         blank, durations, V1 = self.blank, self.durations, self.blank + 1
         g, state = self.dec.init_state(blank)
-        ids, t, sym = [], 0, 0
+        ids, ts, lps, t, sym, score, cs = [], [], [], 0, 0, 0.0, 0
         while t < t_end:
             lo = self.dec.joint(f[t], g)
-            k, d = int(lo[:V1].argmax()), durations[int(lo[V1:].argmax())]
+            tok, dur = lo[:V1], lo[V1:]
+            tok_lp = tok - _logsumexp(tok)
+            dur_lp = dur - _logsumexp(dur)
+            k, di = int(tok_lp.argmax()), int(dur_lp.argmax())
+            if k != blank and graph is not None:
+                bonus = graph.bonus_tokens(cs)
+                if bonus:
+                    best_k, best_v = k, tok_lp[k]
+                    for b_tok, b in bonus.items():
+                        if b_tok != blank and tok_lp[b_tok] + b > best_v:
+                            best_k, best_v = b_tok, tok_lp[b_tok] + b
+                    k = best_k
+            d = durations[di]
+            score += float(tok_lp[k] + dur_lp[di])
             if k == blank:
                 t += max(d, 1)
                 sym = 0
                 continue
             ids.append(k)
+            ts.append((t, d))
+            lps.append(float(tok_lp[k]))
+            if graph is not None:
+                cs = graph.step(cs, k)
             g, state = self.dec.pred(k, state)
             if d == 0:
                 sym += 1
@@ -154,7 +257,7 @@ class ParakeetONNX:
                     t, sym = t + 1, 0
             else:
                 t, sym = t + d, 0
-        return ids, t
+        return {"ids": ids, "ts": ts, "token_lp": lps, "score": score}
 
-    def transcribe(self, audio):
-        return self.decode(self.encode(audio))
+    def transcribe(self, audio, hotwords=None):
+        return self.decode(self.encode(audio), hotwords=hotwords)
