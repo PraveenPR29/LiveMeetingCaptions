@@ -1,4 +1,22 @@
-"""Caption session: audio capture -> Whisper -> caption lines -> events + auto-save."""
+"""Caption session: audio capture -> segmentation -> language routing -> speech recognition -> caption lines.
+
+Pipeline (v1.1)
+  1. audio_capture.SourceStream (one per source, own VAD state) cuts each source into utterances.
+  2. The transcriber thread takes utterances in order. An utterance from the same source and speaker that starts
+     within TURN_GAP_S of the previous one continues that caption line: the whole line's audio (up to
+     TURN_MAX_S) is recognised again, so every word gets its full sentence as context, and the UI gets a
+     'line_update' with the new text. Otherwise a new line starts. (v1.0 made one line per utterance: a short
+     pause split sentences into fragments recognised without context.)
+  3. recognize(): picks the engine for the language (route), decodes, applies the engine's own junk filter.
+       auto (meeting languages English/Tamil only) -> Parakeet Kili (handles both and code-mixing, no guessing)
+       auto with other meeting languages -> Whisper-small language ID (restricted to those languages, smoothed
+           per source), then Kili for en/ta, AI4Bharat IndicConformer for Indian languages, Whisper turbo else
+       a chosen language -> its engine; 'any' -> Whisper Large v3 Turbo with unrestricted detection
+     Language state is kept per source (microphone and meeting audio never influence each other).
+     If an engine cannot be loaded, captions for that language pause with a visible warning; another
+     language's model is never used silently.
+  4. Live preview ('partial'): only when no finished utterance is waiting, so it never delays final captions.
+"""
 import difflib
 import json
 import queue
@@ -8,8 +26,11 @@ import time
 from datetime import datetime
 from pathlib import Path
 
+import numpy as np
+
 from audio_capture import AudioCapture, SAMPLE_RATE
 from config import MODELS_DIR, TRANSCRIPTS_DIR
+from context_bias import parse_custom_words
 from speakers import SpeakerEncoder, SpeakerTracker, VoiceProfiles
 import indic
 import parakeet
@@ -22,14 +43,22 @@ MODEL_REPOS = {
     "small": "onnx-community/whisper-small",
     "large-v3-turbo": "onnx-community/whisper-large-v3-turbo",
 }
-PARAKEET = "tamil-english"       # Parakeet Kili: Tamil + English (code-mixed), ~40x faster than Whisper turbo
-LIVE_PREVIEW_MODEL = "small"     # fast model for the grey "being spoken" text when the final model is large
-SMALL_MODELS = ("tiny", "base", "small", PARAKEET)     # fast enough to also do the live preview themselves
+PARAKEET = "tamil-english"       # Parakeet Kili: Tamil + English (code-mixed)
+LIVE_PREVIEW_MODEL = "small"     # fast Whisper for the grey preview when a large Whisper does the final text
+LID_MODEL = "small"              # spoken-language identification (restricted to the meeting languages)
+OTHER_LANGS_MODEL = "large-v3-turbo"
+SMALL_MODELS = ("tiny", "base", "small", PARAKEET)
 WHO = {"system": "Others", "mic": "You"}
 PARTIAL_EVERY_S = 2.0
-PARTIAL_EVERY_FAST_S = 0.6       # Parakeet: ~0.1 s per preview, so the grey text can follow speech closely
-MERGE_GAP_S = 1.5                # queued utterances closer than this (same speaker source) are transcribed together
-MERGE_MAX_S = 25.0               # ... up to this length (Whisper's window is 30 s)
+PARTIAL_EVERY_FAST_S = 0.8       # Parakeet / IndicConformer: ~0.1-0.3 s per preview
+PARTIAL_MIN_S = 0.8
+TURN_GAP_S = 1.5                 # pause that still continues the same caption line (same source + speaker)
+TURN_MAX_S = 25.0                # longest audio recognised again as one line
+MAX_JOIN_SILENCE_S = 0.5         # silence inserted between joined utterances (the real pause may be longer)
+LID_MIN_S = 1.2                  # shorter utterances keep the source's current language
+LID_SWITCH_PROB = 0.75           # a language switch needs this confidence, or two utterances in a row
+KILI_LANGS = {"en", "ta"}
+LEVEL_TARGET = 0.08              # speech RMS every utterance is levelled to before joining
 AUTOSAVE_EVERY_S = 10.0
 
 
@@ -50,6 +79,11 @@ def make_model(name, d):
     return parakeet.ParakeetONNX(d) if name == PARAKEET else WhisperONNX(d)
 
 
+def whisper_downloaded(d):
+    return (d / "onnx" / "encoder_model_quantized.onnx").exists() and \
+        (d / "onnx" / "decoder_model_merged_quantized.onnx").exists() and (d / "tokenizer.json").exists()
+
+
 def ensure_model(name, emit):
     d = model_dir(name)
     if name == PARAKEET:
@@ -58,7 +92,7 @@ def ensure_model(name, emit):
                   "message": "Downloading the Tamil + English speech model (about 1 GB, one time)…"})
             parakeet.download(d)
         return d
-    if (d / "onnx").exists() and (d / "tokenizer.json").exists():
+    if whisper_downloaded(d):          # (v1.0 only checked the folder: a half download failed to load later)
         return d
     emit({"type": "status", "state": "downloading", "message": f"Downloading Whisper {name} model (one time)…"})
     from huggingface_hub import snapshot_download
@@ -67,11 +101,17 @@ def ensure_model(name, emit):
     return d
 
 
+def meeting_languages(s):
+    """Languages 'Auto' may choose from (Settings > Speech > meeting languages). English first."""
+    langs = [c.strip() for c in str(s.get("languages", "en,ta")).split(",") if c.strip()]
+    return langs or ["en", "ta"]
+
+
 class Session:
     def __init__(self, emit, get_settings):
         self.emit = emit
         self.get_settings = get_settings
-        self.model = None
+        self.model = None                 # main model (Settings > Speech model): Auto / Tamil / English
         self.preview_model = None
         self.vad = None
         self.model_name = None
@@ -82,16 +122,20 @@ class Session:
         self._q = queue.Queue()
         self._t0 = 0.0
         self._lock = threading.Lock()
-        self._last_partial = {}
-        self._last_lang = None
+        self._engine_lock = threading.Lock()
         self._pending_bookmark = False
         self._dirty = False
         self.speaker_enc = None
         self.profiles = VoiceProfiles()
         self.tracker = None
         self._diarize = set()
-        self._eng = self._eng_preview = None
+        self._whisper = {}                # name -> WhisperONNX (lazy)
+        self._indic = {}                  # lang -> IndicCTC (lazy)
+        self._engine_errors = {}          # key -> message (never silently replaced by another engine)
+        self._warned = set()
         self._eng_ready = threading.Event()
+        self._eng_ready.set()
+        self._reset_turns()
         threading.Thread(target=self._autosave_loop, daemon=True).start()
         threading.Thread(target=self._levels_loop, daemon=True).start()
 
@@ -104,31 +148,31 @@ class Session:
         self.emit({"type": "status", "state": "loading", "message": f"Loading {model_label(name)}…"})
         try:
             # First start with a big model not downloaded yet: if Whisper small is already here, caption right away
-            # with it, download the better one in the background, then switch to it.
+            # with it (announced), download the better one in the background, then switch to it.
             if (name not in ("tiny", "base", "small") and not self._downloaded(name) and self.model is None
                     and self._downloaded(LIVE_PREVIEW_MODEL)):
                 self.load_model(LIVE_PREVIEW_MODEL)
                 self.emit({"type": "status", "state": "ready",
-                           "message": f"Captions ready · downloading {model_label(name)} (about 1 GB) in the background…"})
+                           "message": f"Captions ready with Whisper small · downloading {model_label(name)} "
+                                      f"(about 1 GB) in the background…"})
                 d = ensure_model(name, lambda m: None)
                 accurate = make_model(name, d)
-                accurate.decode(accurate.encode(__import__("numpy").zeros(SAMPLE_RATE, dtype="float32")))
-                self.preview_model = accurate if name in SMALL_MODELS else self.model
-                self.model, self.model_name = accurate, name
+                accurate.decode(accurate.encode(np.zeros(SAMPLE_RATE, dtype="float32")))
+                with self._engine_lock:
+                    self.preview_model = accurate if name in SMALL_MODELS else self.model
+                    self.model, self.model_name = accurate, name
                 self.emit({"type": "status", "state": "ready", "message": f"{model_label(name)} ready"})
                 self.emit({"type": "toast", "message": "✨ Accurate speech model ready"})
                 return
             d = ensure_model(name, self.emit)
-            self.model = make_model(name, d)
-            self.model_name = name
-            self.model.decode(self.model.encode(__import__("numpy").zeros(SAMPLE_RATE, dtype="float32")))  # warm-up
-            # Large Whisper models are accurate but slower: show the live preview with the fast model, then
-            # replace each line with the accurate result.
+            model = make_model(name, d)
+            model.decode(model.encode(np.zeros(SAMPLE_RATE, dtype="float32")))   # warm-up
+            preview = model
             if name not in SMALL_MODELS:
                 self.emit({"type": "status", "state": "loading", "message": "Loading the live-preview model…"})
-                self.preview_model = WhisperONNX(ensure_model(LIVE_PREVIEW_MODEL, self.emit))
-            else:
-                self.preview_model = self.model
+                preview = self._whisper_engine(LIVE_PREVIEW_MODEL)
+            with self._engine_lock:
+                self.model, self.model_name, self.preview_model = model, name, preview
             if self.vad is None:
                 try:
                     self.vad = SileroVAD()
@@ -150,7 +194,88 @@ class Session:
         d = model_dir(name)
         if name == PARAKEET:
             return parakeet.downloaded(d)
-        return (d / "onnx" / "encoder_model_quantized.onnx").exists() and (d / "tokenizer.json").exists()
+        return whisper_downloaded(d)
+
+    def _whisper_engine(self, name):
+        if name == self.model_name and isinstance(self.model, WhisperONNX):
+            return self.model
+        if name not in self._whisper:
+            self._whisper[name] = WhisperONNX(ensure_model(name, self.emit))
+        return self._whisper[name]
+
+    def _indic_engine(self, lang):
+        if lang not in self._indic:
+            root = MODELS_DIR / "indic"
+            if not indic.downloaded(root, lang):
+                self.emit({"type": "status", "state": "downloading",
+                           "message": f"Downloading the {LANG_NAMES.get(lang, lang)} speech model (137 MB, one time)…"})
+                indic.download(root, lang)
+            self._indic[lang] = indic.IndicCTC(root, lang)
+        return self._indic[lang]
+
+    def _kili_engine(self):
+        if isinstance(self.model, parakeet.ParakeetONNX):
+            return self.model
+        if "kili" not in self._whisper:                  # main model is a Whisper: load Kili for Tamil + English
+            self._whisper["kili"] = parakeet.ParakeetONNX(ensure_model(PARAKEET, self.emit))
+        return self._whisper["kili"]
+
+    def _engine_for(self, lang):
+        """(key, engine) that recognises `lang`, loading it if needed; (key, None) if it failed to load."""
+        main_is_kili = isinstance(self.model, parakeet.ParakeetONNX)
+        if lang in KILI_LANGS or lang is None:
+            key = "kili" if main_is_kili or lang == "ta" else f"whisper-{self.model_name}"
+        elif lang in indic.LANGS:
+            key = f"indic-{lang}"
+        else:
+            key = f"whisper-{OTHER_LANGS_MODEL}"
+        if key in self._engine_errors:
+            return key, None
+        try:
+            with self._engine_lock:
+                if key == "kili":
+                    return key, self._kili_engine()
+                if key.startswith("indic-"):
+                    return key, self._indic_engine(lang)
+                if key == f"whisper-{self.model_name}" and self.model is not None:
+                    return key, self.model
+                return key, self._whisper_engine(key[len("whisper-"):])
+        except Exception as e:
+            self._engine_errors[key] = str(e)
+            self.emit({"type": "status", "state": "error",
+                       "message": f"Speech model for {LANG_NAMES.get(lang, lang or 'this language')} failed to load: {e}"})
+            return key, None
+
+    def _prepare_engine(self, lang):
+        """Load the engines this meeting needs before the first utterance (in the background)."""
+        self._eng_ready = threading.Event()
+        s = self.get_settings()
+        if lang == "auto":
+            need = meeting_languages(s)
+            needs_lid = not set(need) <= KILI_LANGS
+        elif lang == "any":
+            need, needs_lid = ["xx"], False
+        else:
+            need, needs_lid = [lang], False
+
+        def load():
+            try:
+                for l in need:
+                    self._engine_for(l if l != "xx" else "xx")
+                if needs_lid:
+                    try:
+                        with self._engine_lock:
+                            self._whisper_engine(LID_MODEL)
+                    except Exception as e:
+                        self._engine_errors["lid"] = str(e)
+                        self.emit({"type": "warning", "message": f"Language detection unavailable: {e}"})
+                if lang != "auto" or needs_lid:
+                    self.emit({"type": "status", "state": "ready", "message": "Captions ready · " + (
+                        ", ".join(LANG_NAMES.get(l, l) for l in need) if lang == "auto"
+                        else LANG_NAMES.get(lang, "any language"))})
+            finally:
+                self._eng_ready.set()
+        threading.Thread(target=load, daemon=True, name="engines").start()
 
     # ---------------------------------------------------------------- control
     def clock(self):
@@ -169,7 +294,7 @@ class Session:
             "title": title or (f"{platform} meeting" if platform else "Meeting") + now.strftime(" · %d %b %Y, %I:%M %p"),
             "started_at": now.isoformat(timespec="seconds"),
             "platform": platform,
-            "settings": {k: s[k] for k in ("model", "language", "source", "translate")},
+            "settings": {k: s.get(k) for k in ("model", "language", "languages", "source", "translate")},
             "duration": "00:00:00",
             "lines": [],
             "speakers": {},
@@ -183,11 +308,14 @@ class Session:
                                           else VoiceProfiles.empty())
             self._diarize = {"mic"} if s["source"] == "mic" else {"system"}
         self._q = queue.Queue()
-        self._last_partial, self._last_lang, self._pending_bookmark = {}, None, False
+        self._pending_bookmark = False
         self._last_sid = {}
+        self._warned = set()
+        self._reset_turns()
         self._prepare_engine(s["language"])
         self._t0 = time.time()
-        self.capture = AudioCapture(sources, self._on_utterance, self.clock)
+        vad_factory = self.vad.stream if self.vad is not None else None
+        self.capture = AudioCapture(sources, self._on_utterance, self.clock, vad_factory)
         errors = self.capture.start()
         self.running = True
         self._worker_done = threading.Event()
@@ -203,8 +331,8 @@ class Session:
             return {"ok": False, "error": "Not running"}
         self.capture.stop()
         self.running = False
-        self._q.put(None)                 # worker drains remaining utterances, then exits
-        self._worker_done.wait(timeout=60)
+        self._q.put(None)                 # worker finishes every waiting utterance, then exits
+        self._worker_done.wait(timeout=120)
         self.meeting["duration"] = fmt_ts(self.clock())
         self.meeting["ended_at"] = datetime.now().isoformat(timespec="seconds")
         self._save()
@@ -237,212 +365,312 @@ class Session:
         }
 
     # ---------------------------------------------------------------- pipeline
-    def _on_utterance(self, source, audio, t_start):
-        self._q.put(("final", source, audio, t_start, self.clock()))
+    def _reset_turns(self):
+        self._src = {}                    # source -> {"lang", "pending_lang", "open": {...} or None, "partial_t"}
+
+    def _src_state(self, source):
+        return self._src.setdefault(source, {"lang": None, "pending_lang": None, "open": None, "partial_t": 0.0})
+
+    def _on_utterance(self, source, audio, t_start, t_end=None, speech_s=None):
+        self._q.put((source, audio, t_start, t_end if t_end is not None else self.clock()))
 
     def _worker(self):
         try:
             while True:
                 try:
-                    item = self._q.get(timeout=0.2)
+                    item = self._q.get(timeout=0.15)
                 except queue.Empty:
-                    if self.running:
-                        self._maybe_partial()
+                    if self.running and self._eng_ready.is_set():
+                        try:
+                            self._maybe_partial()
+                        except Exception as e:
+                            self._warn_once("partial", f"Live preview error: {e}")
                     continue
-                stop = item is None
-                items = [] if stop else [item]
-                while True:                              # take everything already waiting
-                    try:
-                        it = self._q.get_nowait()
-                    except queue.Empty:
-                        break
-                    if it is None:
-                        stop = True
-                    else:
-                        items.append(it)
-                self._eng_ready.wait()                   # model for this language may still be downloading
-                for it in self._merge(items):
-                    self._final(*it[1:])
-                if stop:
+                if item is None:
                     break
+                self._eng_ready.wait()                   # engines for this language may still be loading
+                try:
+                    self.process_utterance(*item)
+                except Exception as e:                   # one bad utterance must not stop the captions
+                    self._warn_once(f"err:{type(e).__name__}", f"Caption error (continuing): {e}")
         finally:
             self._worker_done.set()
 
-    @staticmethod
-    def _merge(items):
-        """Join back-to-back utterances from the same source into one transcription, so a slower,
-        accurate model keeps up with fast conversation (one encoder pass instead of several)."""
-        import numpy as np
-        out = []
-        for it in items:
-            _, source, audio, t0, t1 = it
-            if out:
-                _, ps, pa, p0, p1 = out[-1]
-                if ps == source and t0 - p1 <= MERGE_GAP_S and (len(pa) + len(audio)) / SAMPLE_RATE <= MERGE_MAX_S:
-                    gap = np.zeros(int(0.25 * SAMPLE_RATE), dtype=np.float32)
-                    out[-1] = ("final", source, np.concatenate([pa, gap, audio]), p0, t1)
-                    continue
-            out.append(it)
-        return out
-
-    # ---------------------------------------------------------------- engine per language
-    # Each language gets the model that is best at it:
-    #   auto / Tamil / English   -> the main model (default Parakeet Kili: Tamil + English, code-mixed)
-    #   Hindi, Telugu, Kannada…  -> AI4Bharat IndicConformer for that language (137 MB, downloaded when first used)
-    #   any other / "any"        -> Whisper (all languages; Large v3 Turbo)
-    def _prepare_engine(self, lang):
-        self._eng, self._eng_preview = self.model, self.preview_model
-        self._eng_ready = threading.Event()
-        if lang in ("auto", "ta", "en"):
-            self._eng_ready.set()
-            return
-        threading.Thread(target=self._load_engine, args=(lang,), daemon=True, name="engine").start()
-
-    def _load_engine(self, lang):
-        try:
-            if lang in indic.LANGS:
-                self._indic = getattr(self, "_indic", {})
-                if lang not in self._indic:
-                    root = MODELS_DIR / "indic"
-                    if not indic.downloaded(root, lang):
-                        self.emit({"type": "status", "state": "downloading",
-                                   "message": f"Downloading the {LANG_NAMES.get(lang, lang)} speech model (137 MB, one time)…"})
-                        indic.download(root, lang)
-                    self._indic[lang] = indic.IndicCTC(root, lang)
-                self._eng = self._eng_preview = self._indic[lang]
-            elif not isinstance(self.model, WhisperONNX):         # main model is Parakeet: other languages -> Whisper
-                if getattr(self, "_whisper_big", None) is None:
-                    self.emit({"type": "status", "state": "loading", "message": "Loading Whisper (all languages)…"})
-                    self._whisper_big = WhisperONNX(ensure_model("large-v3-turbo", self.emit))
-                self._eng, self._eng_preview = self._whisper_big, self._translator() or self._whisper_big
-            self.emit({"type": "status", "state": "ready",
-                       "message": f"Captions ready · {LANG_NAMES.get(lang, 'any language')}"})
-        except Exception as e:
-            self.emit({"type": "warning", "message": f"Could not load the speech model for this language: {e}"})
-        finally:
-            self._eng_ready.set()
-
-    def _language_arg(self):
-        lang = self.get_settings()["language"]
-        return None if lang in ("auto", "any") else lang
-
-    def _transcribe(self, audio, translate=False, model=None, preview=False):
+    # --- recognition ----------------------------------------------------------------
+    def recognize(self, audio, source="system", preview=False):
+        """One piece of audio -> result dict (text, language, engine, confidence, words...).
+        text is "" when the engine's own checks say it is not speech ("dropped" says why)."""
         s = self.get_settings()
-        model = model or getattr(self, "_eng", None) or self.model
-        lang = self._language_arg()
-        enc = model.encode(audio)
-        if preview and lang is None and self._last_lang:
-            lang = self._last_lang                       # preview: reuse the accurate model's language
-        # Whisper on Auto only chooses among the languages people here speak (English + Indian languages), so a short
-        # or unclear sentence is never turned into Spanish... ("Auto: any language" lifts this restriction)
-        allowed = None if s["language"] == "any" else \
-            [c.strip() for c in s.get("auto_languages", "").split(",") if c.strip()] or None
-        res = model.decode(enc, language=lang, prompt=s.get("custom_words", ""), allowed=allowed)
-        if preview:
-            return res
-        # short utterances are easy to mis-detect: stick to the last confident language
-        if lang is None and res["lang_prob"] < 0.5 and self._last_lang and res["language"] != self._last_lang:
-            res = model.decode(enc, language=self._last_lang, prompt=s.get("custom_words", ""))
-        elif lang is None and res["lang_prob"] >= 0.7:
-            self._last_lang = res["language"]
-        if translate and res["language"] != "en" and not WhisperONNX.is_junk(res):
-            tr = model if getattr(model, "can_translate", True) else self._translator()
-            if tr is not None:
-                res["translation"] = tr.decode(tr.encode(audio) if tr is not model else enc,
-                                               language=res["language"], task="translate")["text"]
+        st = self._src_state(source)
+        lang = self._route(audio, st, s, preview)
+        key, eng = self._engine_for(lang)
+        if eng is None:
+            self._warn_once(f"noeng:{key}", f"No speech model for {LANG_NAMES.get(lang, lang)}: captions in this "
+                                            f"language are paused ({self._engine_errors.get(key, '')})")
+            return {"text": "", "dropped": "no_engine", "engine": key, "language": lang}
+        words = parse_custom_words(s.get("custom_words", ""))
+        enc = eng.encode(audio)
+        if isinstance(eng, parakeet.ParakeetONNX):
+            res = eng.decode(enc, hotwords=words)
+        elif isinstance(eng, indic.IndicCTC):
+            res = eng.decode(enc)
+        else:
+            wl = None if lang in (None, "xx") else lang
+            allowed = None if s["language"] == "any" else meeting_languages(s)
+            res = eng.decode(enc, language=wl, prompt=", ".join(words), allowed=allowed)
+        res["engine"] = key
+        junk = self._junk_reason(res, eng)
+        if junk:
+            return {**res, "text": "", "dropped": junk}
+        if not preview:
+            self._learn_language(st, res, s)
         return res
 
-    def _translator(self):
-        """Parakeet only transcribes; English translation uses Whisper (loaded the first time it's needed)."""
-        if isinstance(self.preview_model, WhisperONNX):
-            return self.preview_model
-        if getattr(self, "_tr_model", None) is None:
-            try:   # (not Large v3 Turbo: it was trained without the translate task and only repeats the text)
-                self._tr_model = WhisperONNX(ensure_model(LIVE_PREVIEW_MODEL, lambda m: None))
-            except Exception as e:
-                self._tr_model = False
-                self.emit({"type": "warning", "message": f"Translation unavailable: {e}"})
-        return self._tr_model or None
+    def _route(self, audio, st, s, preview=False):
+        """Language this audio is recognised as (None = the main model decides itself)."""
+        choice = s["language"]
+        if choice == "any":
+            return "xx"                                   # Whisper turbo, unrestricted detection
+        if choice != "auto":
+            return choice
+        langs = meeting_languages(s)
+        if set(langs) <= KILI_LANGS:
+            return "ta" if "ta" in langs else "en"        # Kili: English, Tamil and mixed speech, no guessing
+        if preview or len(audio) / SAMPLE_RATE < LID_MIN_S or "lid" in self._engine_errors:
+            return st["lang"] or langs[0]                 # too short to identify reliably: keep the current one
+        with self._engine_lock:
+            lid = self._whisper_engine(LID_MODEL)
+        code, p = lid.detect_language(lid.encode(audio), langs)
+        if st["lang"] is None or code == st["lang"] or p >= LID_SWITCH_PROB or st["pending_lang"] == code:
+            st["lang"], st["pending_lang"] = code, None
+        else:
+            st["pending_lang"] = code                     # one uncertain vote: wait for a second one
+        return st["lang"]
 
-    def _maybe_partial(self):
-        if not self.capture:
-            return
-        for st in self.capture.streams:
-            audio, t0 = st.current_audio()
-            if audio is None or len(audio) < SAMPLE_RATE:
-                continue
-            if not self._eng_ready.is_set():
-                return
-            pm = self._eng_preview or self._eng
-            every = PARTIAL_EVERY_FAST_S if getattr(pm, "is_parakeet", False) else PARTIAL_EVERY_S
-            if time.time() - self._last_partial.get(st.source, 0) < every:
-                continue
-            self._last_partial[st.source] = time.time()
-            res = self._transcribe(audio, model=pm, preview=True)
-            if not WhisperONNX.is_junk(res) and st.in_speech:
-                self.emit({"type": "partial", "source": st.source, "who": WHO[st.source],
-                           "text": res["text"], "language": res["language"]})
-            return                                   # one partial per idle tick keeps CPU free
+    @staticmethod
+    def _learn_language(st, res, s):
+        if s["language"] == "auto" and set(meeting_languages(s)) <= KILI_LANGS:
+            st["lang"] = res.get("language")
 
-    def _is_echo(self, text, t):
-        """Without headphones the mic hears the speakers: drop mic lines that repeat system lines."""
-        recent = [l["text"].lower() for l in self.meeting["lines"][-8:]
-                  if l["type"] == "caption" and l["source"] == "system" and abs(l["t"] - t) < 15]
-        return any(difflib.SequenceMatcher(None, text.lower(), r).ratio() > 0.6 for r in recent)
+    @staticmethod
+    def _junk_reason(res, eng):
+        """Each engine's own non-speech check. (v1.0 applied Whisper's hallucination list to every engine, which
+        deleted real replies like 'Thank you.' from Parakeet.)"""
+        text = (res.get("text") or "").strip()
+        if not text or not re.search(r"\w", text):
+            return "empty"
+        if isinstance(eng, WhisperONNX):
+            return "whisper_junk" if WhisperONNX.is_junk(res) else None
+        if res.get("avg_logprob", 0.0) < -1.6 and len(text.split()) <= 2:
+            return "low_confidence"
+        return None
 
-    def _final(self, source, audio, t_start, t_end):
+    # --- caption lines -----------------------------------------------------------------
+    @staticmethod
+    def _level(audio):
+        """Bring an utterance's speech to a common loudness before it is joined with others into one line.
+        The models normalise loudness over the whole input, so a quiet sentence joined to a loud one was
+        squashed (measured: quiet speakers lost words only when joined, not when recognised alone)."""
+        n = len(audio) // 512
+        if n < 2:
+            return audio
+        rms = np.sqrt(np.mean(audio[: n * 512].reshape(n, 512) ** 2, axis=1))
+        loud = np.sort(rms)[n // 2:]                       # the louder half of the blocks = the speech
+        level = float(np.sqrt(np.mean(loud ** 2))) + 1e-9
+        gain = float(np.clip(LEVEL_TARGET / level, 0.1, 30.0))
+        return np.clip(audio * gain, -1.0, 1.0).astype(np.float32)
+
+    def process_utterance(self, source, audio, t_start, t_end, speech_s=None):
+        """A finished utterance: continue the open line of this source/speaker, or start a new one."""
         s = self.get_settings()
-        # no real speech (noise, music, typing, breathing)? skip it: this is where invented text comes from
-        if self.vad is not None and not self.vad.has_speech(audio):
+        st = self._src_state(source)
+        audio = self._level(audio)
+        sid = self._speaker_for(source, audio)
+        op = st["open"]
+        joinable = (op is not None and t_start - op["t_end"] <= TURN_GAP_S
+                    and (sid is None or op["sid"] is None or sid == op["sid"])
+                    and (len(op["audio"]) + len(audio)) / SAMPLE_RATE <= TURN_MAX_S
+                    and op["line"] in self.meeting["lines"])
+        if joinable:
+            gap_s = min(max(t_start - op["t_end"], 0.0), MAX_JOIN_SILENCE_S)
+            gap = np.zeros(int(gap_s * SAMPLE_RATE), np.float32)
+            joined = np.concatenate([op["audio"], gap, audio])
+            pieces = op["pieces"] + [(len(op["audio"]) + len(gap), t_start, len(audio))]
+            res = self.recognize(joined, source)
+            op.update(audio=joined, t_end=t_end, pieces=pieces, sid=op["sid"] or sid)
+            if not res["text"]:
+                return                                   # nothing new understood: keep the line as it was
+            self._update_line(op, res, t_end, s)
+            return
+        res = self.recognize(audio, source)
+        if not res["text"]:
             self.emit({"type": "partial_clear", "source": source})
             return
-        res = self._transcribe(audio, translate=s.get("translate"))
-        self.emit({"type": "partial_clear", "source": source})
-        if WhisperONNX.is_junk(res):
-            return
         if source == "mic" and self._is_echo(res["text"], t_start):
+            self.emit({"type": "partial_clear", "source": source})
             return
-        speaker, who = ("you", "You") if source == "mic" else ("others", "Others")
-        if source in self._diarize and self.tracker:
-            try:
-                sid = self.tracker.assign(audio) or self._last_sid.get(source)
-                for src, dst in self.tracker.consolidate():      # e.g. S3 turned out to be S2
-                    with self._lock:
-                        self._relabel(self.meeting, src, dst)
-                    self._last_sid = {k: (dst if v == src else v) for k, v in self._last_sid.items()}
-                    if sid == src:
-                        sid = dst
-            except Exception:
-                sid = None
-            if sid:
-                self._last_sid[source] = sid
-                speaker, who = sid, self.tracker.name(sid)
-        line = {
-            "type": "caption",
-            "id": len(self.meeting["lines"]),
-            "t": round(t_start, 2), "t_end": round(t_end, 2), "ts": fmt_ts(t_start),
-            "source": source, "speaker": speaker, "who": who,
-            "text": res["text"],
-            "language": res["language"],
-            "language_name": LANG_NAMES.get(res["language"], res["language"]),
-            "bookmarked": False,
-        }
-        if res.get("translation"):
-            line["translation"] = res["translation"]
+        line = self._new_line(source, sid, res, t_start, t_end, s)
+        st["open"] = {"line": line, "audio": audio, "t_end": t_end, "sid": sid,
+                      "pieces": [(0, t_start, len(audio))]}
+
+    def flush_turns(self):
+        for st in self._src.values():
+            st["open"] = None
+
+    def _speaker_for(self, source, audio):
+        if source not in self._diarize or not self.tracker:
+            return None
+        try:
+            sid = self.tracker.assign(audio)
+            for src, dst in self.tracker.consolidate():      # e.g. S3 turned out to be S2
+                with self._lock:
+                    self._relabel(self.meeting, src, dst)
+                self._last_sid = {k: (dst if v == src else v) for k, v in self._last_sid.items()}
+                for st in self._src.values():
+                    if st["open"] and st["open"]["sid"] == src:
+                        st["open"]["sid"] = dst
+                if sid == src:
+                    sid = dst
+            return sid
+        except Exception:
+            return None
+
+    def _who(self, source, sid):
+        if sid and self.tracker:
+            self._last_sid[source] = sid
+            return sid, self.tracker.name(sid)
+        if source in self._diarize and self._last_sid.get(source) and self.tracker:
+            last = self._last_sid[source]
+            return last, self.tracker.name(last)
+        return ("you", "You") if source == "mic" else ("others", "Others")
+
+    @staticmethod
+    def _abs_words(res, pieces):
+        """Word times relative to the recognised audio -> meeting time (pieces: [(sample offset, start time, len)])."""
+        out = []
+        for w, a, b in res.get("words") or []:
+            off = a * SAMPLE_RATE
+            base = pieces[0]
+            for p in pieces:
+                if p[0] <= off:
+                    base = p
+            shift = base[1] - base[0] / SAMPLE_RATE
+            out.append([w, round(a + shift, 2), round(b + shift, 2)])
+        return out
+
+    def _fill(self, line, res, pieces, s):
+        line["text"] = res["text"]
+        line["language"] = res["language"] or line.get("language")
+        line["language_name"] = ("Tamil + English" if res.get("mixed")
+                                 else LANG_NAMES.get(line["language"], line["language"]))
+        line["engine"] = res.get("engine")
+        if res.get("raw_text") and res["raw_text"] != res["text"]:
+            line["raw_text"] = res["raw_text"]            # the model's own output before custom-word spelling
+        else:
+            line.pop("raw_text", None)
+        if res.get("avg_logprob") is not None:
+            line["confidence"] = round(float(np.exp(res["avg_logprob"])), 3)
+        words = self._abs_words(res, pieces)
+        if words:
+            line["words"] = words
+        if s.get("translate") and line["language"] != "en":
+            tr = self._translate(line, res)
+            if tr:
+                line["translation"] = tr
+
+    def _new_line(self, source, sid, res, t_start, t_end, s):
+        speaker, who = self._who(source, sid)
+        line = {"type": "caption", "id": len(self.meeting["lines"]), "t": round(t_start, 2),
+                "t_end": round(t_end, 2), "ts": fmt_ts(t_start), "source": source, "speaker": speaker,
+                "who": who, "bookmarked": False}
+        self._fill(line, res, [(0, t_start, 0)], s)
         hits = self._alert_hits(line["text"] + " " + line.get("translation", ""), s.get("alert_keywords", ""))
         if hits:
             line["alerts"] = hits
         with self._lock:
             if self._pending_bookmark:
                 line["bookmarked"], self._pending_bookmark = True, False
+            line["id"] = len(self.meeting["lines"])
             self.meeting["lines"].append(line)
             self._dirty = True
             relabel = self._sync_speakers_locked() if self.tracker else None
+        self.emit({"type": "partial_clear", "source": source})
         self.emit({"type": "caption", "line": line})
         if relabel is not None:
             self.emit(relabel)
         if hits:
             self.emit({"type": "alert", "keywords": hits, "line": line})
+        return line
+
+    def _update_line(self, op, res, t_end, s):
+        line = op["line"]
+        before = set(line.get("alerts") or [])
+        with self._lock:
+            self._fill(line, res, op["pieces"], s)
+            line["t_end"] = round(t_end, 2)
+            hits = self._alert_hits(line["text"] + " " + line.get("translation", ""), s.get("alert_keywords", ""))
+            if hits:
+                line["alerts"] = hits
+            self._dirty = True
+            relabel = self._sync_speakers_locked() if self.tracker else None
+        self.emit({"type": "partial_clear", "source": line["source"]})
+        self.emit({"type": "line_update", "line": line})
+        if relabel is not None:
+            self.emit(relabel)
+        new_hits = [h for h in (line.get("alerts") or []) if h not in before]
+        if new_hits:
+            self.emit({"type": "alert", "keywords": new_hits, "line": line})
+
+    def _translate(self, line, res):
+        """Optional English translation (Whisper small: Parakeet / IndicConformer only transcribe). The original
+        text is never replaced; the translation is shown under it."""
+        try:
+            with self._engine_lock:
+                tr = self._whisper_engine(LIVE_PREVIEW_MODEL)
+            op = self._src_state(line["source"])["open"]
+            audio = op["audio"] if op and op["line"] is line else None
+            if audio is None:
+                return None
+            return tr.decode(tr.encode(audio), language=line["language"], task="translate")["text"]
+        except Exception as e:
+            self._warn_once("translate", f"Translation unavailable: {e}")
+            return None
+
+    def _warn_once(self, key, message):
+        if key not in self._warned:
+            self._warned.add(key)
+            self.emit({"type": "warning", "message": message})
+
+    # --- live preview --------------------------------------------------------------------
+    def _maybe_partial(self):
+        if not self.capture or not self._q.empty():
+            return                                       # finished utterances first: preview never delays them
+        for st_stream in self.capture.streams:
+            audio, t0 = st_stream.current_audio()
+            if audio is None or len(audio) < PARTIAL_MIN_S * SAMPLE_RATE:
+                continue
+            st = self._src_state(st_stream.source)
+            key, eng = self._engine_for(self._route(audio, st, self.get_settings(), preview=True))
+            fast = isinstance(eng, (parakeet.ParakeetONNX, indic.IndicCTC))
+            if time.time() - st["partial_t"] < (PARTIAL_EVERY_FAST_S if fast else PARTIAL_EVERY_S):
+                continue
+            st["partial_t"] = time.time()
+            if not fast and isinstance(self.preview_model, WhisperONNX):
+                eng = self.preview_model                 # large Whisper: preview with the small one
+            if eng is None:
+                continue
+            res = eng.decode(eng.encode(audio)) if not isinstance(eng, WhisperONNX) else \
+                eng.decode(eng.encode(audio), language=st["lang"] if st["lang"] not in (None, "xx") else None)
+            if res.get("text") and st_stream.in_speech and not self._junk_reason(res, eng):
+                self.emit({"type": "partial", "source": st_stream.source, "who": WHO[st_stream.source],
+                           "text": res["text"], "language": res.get("language")})
+            return                                       # one preview per idle tick keeps the CPU free
+
+    def _is_echo(self, text, t):
+        """Without headphones the mic hears the speakers: drop mic lines that repeat system lines."""
+        recent = [l["text"].lower() for l in self.meeting["lines"][-8:]
+                  if l["type"] == "caption" and l["source"] == "system" and abs(l["t"] - t) < 15]
+        return any(difflib.SequenceMatcher(None, text.lower(), r).ratio() > 0.6 for r in recent)
 
     # ---------------------------------------------------------------- speakers
     def _sync_speakers_locked(self):

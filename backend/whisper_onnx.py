@@ -175,9 +175,24 @@ class WhisperONNX:
         feats = log_mel(audio, self.filters)
         return self.encoder.run(None, {self.encoder.get_inputs()[0].name: feats})[0]
 
+    def detect_language(self, enc_out, allowed=None):
+        """Spoken language from the logits after <|startoftranscript|> alone, as openai/whisper detect_language()
+        does (no prompt). allowed: codes to choose from (None = all). Returns (code, probability among them)."""
+        logits, _ = self._step([self.sot], enc_out, None)
+        codes = [c for c in (allowed or []) if c in self.lang_ids] or list(self.lang_ids)
+        ids = np.array([self.lang_ids[c] for c in codes])
+        lp = np.exp(self._log_softmax(logits[0][ids]))
+        best = int(np.argmax(lp))
+        return codes[best], float(lp[best])
+
     def decode(self, enc_out, language=None, task="transcribe", prompt="", max_tokens=200, allowed=None):
-        """Returns dict(text, language, lang_prob, no_speech, avg_logprob).
+        """Returns dict(text, language, lang_prob, no_speech, avg_logprob, compression_ratio).
         allowed: language codes auto-detect may choose from (None = all 99)."""
+        lang_prob = 1.0
+        if not language or language == "auto":
+            # v1.1: detect without the custom-words prompt (v1.0 detected after the prompt, which biased the
+            # choice towards the prompt's language, unlike the reference implementation)
+            language, lang_prob = self.detect_language(enc_out, allowed)
         prefix = []
         if prompt:
             p_ids = self.tok.encode(" " + prompt.strip(), add_special_tokens=False).ids[-100:]
@@ -185,17 +200,10 @@ class WhisperONNX:
         sot_pos = len(prefix)
         logits, past = self._step(prefix + [self.sot], enc_out, None)
 
-        # no-speech probability and language detection come from the SOT position
+        # no-speech probability comes from the SOT position (as in the reference)
         sot_logits = logits[sot_pos]
         probs = np.exp(self._log_softmax(sot_logits))
         no_speech = float(probs[self.nospeech]) if self.nospeech is not None else 0.0
-        lang_prob = 1.0
-        if not language or language == "auto":
-            codes = [c for c in (allowed or []) if c in self.lang_ids] or list(self.lang_ids)
-            ids = np.array([self.lang_ids[c] for c in codes])
-            lp = np.exp(self._log_softmax(sot_logits[ids]))
-            best = int(np.argmax(lp))
-            language, lang_prob = codes[best], float(lp[best])
 
         task_id = self.translate_id if task == "translate" else self.transcribe_id
         logits, past = self._step([self.lang_ids.get(language, self.lang_ids["en"]), task_id, self.notimestamps],
@@ -221,7 +229,15 @@ class WhisperONNX:
             "lang_prob": lang_prob,
             "no_speech": no_speech,
             "avg_logprob": logprob_sum / max(1, len(tokens) + 1),
+            "compression_ratio": self._compression_ratio(text),
         }
+
+    @staticmethod
+    def _compression_ratio(text):
+        """openai/whisper's repetition check: highly repetitive text compresses very well (ratio > 2.4)."""
+        import zlib
+        b = text.encode("utf-8")
+        return len(b) / max(1, len(zlib.compress(b))) if b else 0.0
 
     @staticmethod
     def _looping(tokens, n=4, repeats=3):
@@ -236,5 +252,7 @@ class WhisperONNX:
         if not t or t.lower() in HALLUCINATIONS:
             return True
         if result["no_speech"] > 0.85 or (result["no_speech"] > 0.6 and result["avg_logprob"] < -1.0):
+            return True
+        if result.get("compression_ratio", 0) > 2.4:      # looping output (reference threshold)
             return True
         return result["avg_logprob"] < -1.5

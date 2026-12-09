@@ -26,10 +26,13 @@ DEFAULTS = {
     "model": "tamil-english",    # tamil-english (Parakeet: Tamil + English, fast, default) |
                                  # large-v3-turbo / small / base (Whisper: all languages)
     "language": "auto",          # "auto" or a Whisper code: en, hi, ta, te, kn, ml, es, fr, de ...
-    "auto_languages": "en,ta,hi,te,kn,ml",   # Whisper auto-detect picks only from these
+    "languages": "en,ta",        # meeting languages: what "Auto" may recognise (English first). Only en/ta ->
+                                 # Parakeet handles both directly; others -> spoken-language detection decides
     "source": "both",            # both | system | mic
     "translate": False,          # also show an English translation of non-English speech
-    "custom_words": "",          # names / jargon to help spelling, e.g. "Finnovic, Kubernetes, UPI"
+    # names / technical terms: boosted in decoding only when actually spoken (Parakeet), prompt for Whisper
+    "custom_words": "MT5, MetaTrader, PostgreSQL, Python, API, Redis, WebSocket, Kubernetes, Forex, Leverage, "
+                    "Margin, Liquidity, Commission, Withdrawal, Deposit",
     # Speakers
     "speaker_names": True,       # tell speakers apart (Speaker 1, Speaker 2...)
     "remember_voices": True,     # remember renamed voices for future meetings (stored in voices.json)

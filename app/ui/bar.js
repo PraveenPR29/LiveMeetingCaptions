@@ -121,6 +121,11 @@ function handle(m) {
       finals.push(m.line); finals = finals.slice(-10);
       if (partial && partial.source === m.line.source) partial = null;
       lastAt = Date.now(); render(); break;
+    case 'line_update': {                       // the sentence grew: replace it in place
+      const i = finals.findIndex(l => l.id === m.line.id);
+      if (i >= 0) { finals[i] = m.line; lastAt = Date.now(); render(); }
+      break;
+    }
     case 'partial': partial = m; lastAt = Date.now(); render(); break;
     case 'partial_clear': if (partial && partial.source === m.source) { partial = null; render(); } break;
     case 'speakers': {

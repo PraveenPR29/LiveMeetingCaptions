@@ -1,7 +1,7 @@
 'use strict';
 const $ = id => document.getElementById(id);
 const desk = window.desktop || null;               // null when opened in a normal browser
-const LANGS = [['auto', '🌐 Auto: Tamil + English'], ['any', '🌐 Auto: any language (slower)'], ['en', 'English'], ['hi', 'Hindi'], ['ta', 'Tamil'], ['te', 'Telugu'],
+const LANGS = [['auto', '🌐 Auto (meeting languages)'], ['any', '🌐 Auto: any language (slower)'], ['en', 'English'], ['hi', 'Hindi'], ['ta', 'Tamil'], ['te', 'Telugu'],
   ['kn', 'Kannada'], ['ml', 'Malayalam'], ['mr', 'Marathi'], ['bn', 'Bengali'], ['gu', 'Gujarati'], ['pa', 'Punjabi'],
   ['ur', 'Urdu'], ['es', 'Spanish'], ['fr', 'French'], ['de', 'German'], ['it', 'Italian'], ['pt', 'Portuguese'],
   ['ru', 'Russian'], ['ar', 'Arabic'], ['ja', 'Japanese'], ['ko', 'Korean'], ['zh', 'Chinese']];
@@ -297,8 +297,11 @@ function handle(m) {
       if (['auto', 'any'].includes($('lang').value)) $('langBadge').textContent = 'Auto · ' + (m.line.language_name || m.line.language);
       break;
     case 'line_update': {
+      // a caption line grows while the same person keeps talking: re-draw it in place (text, star, alerts)
       const l = lines.find(x => x.id === m.line.id); if (l) Object.assign(l, m.line);
-      $('caps').querySelector(`.line[data-id="${m.line.id}"]`)?.classList.toggle('star', !!m.line.bookmarked); stats();
+      const caps = $('caps'), old = caps.querySelector(`.line[data-id="${m.line.id}"]`);
+      if (old && l) { const stick = nearBottom(caps); old.replaceWith(lineEl(l)); if (stick) caps.scrollTop = caps.scrollHeight; }
+      stats(); renderSpeakerBar($('liveSpeakers'), lines, meeting?.id);
       break;
     }
     case 'levels':
@@ -346,7 +349,23 @@ function applySettings() {
     if (!el.name || !(el.name in S)) continue;
     if (el.type === 'checkbox') el.checked = !!S[el.name]; else el.value = S[el.name] ?? '';
   }
+  renderLangPick();
   desk?.win('protect', S.hide_from_screen_share);
+}
+// "Meeting languages" checkboxes <-> hidden settings field "languages" (comma separated, English first)
+const MEETING_LANGS = [['en', 'English'], ['ta', 'Tamil'], ['hi', 'Hindi'], ['te', 'Telugu'], ['kn', 'Kannada'],
+  ['ml', 'Malayalam'], ['bn', 'Bengali'], ['mr', 'Marathi'], ['gu', 'Gujarati'], ['pa', 'Punjabi']];
+function renderLangPick() {
+  const box = $('langPick'), hidden = $('settingsForm').elements.languages; if (!box || !hidden) return;
+  const on = new Set((S.languages || 'en,ta').split(',').map(x => x.trim()));
+  box.innerHTML = MEETING_LANGS.map(([c, n]) =>
+    `<label class="check"><input type="checkbox" data-lang="${c}" ${on.has(c) ? 'checked' : ''}> ${n}</label>`).join('');
+  const sync = () => {
+    const picked = MEETING_LANGS.map(([c]) => c).filter(c => box.querySelector(`[data-lang="${c}"]`).checked);
+    hidden.value = (picked.length ? picked : ['en']).join(',');
+  };
+  box.querySelectorAll('input').forEach(i => i.onchange = sync);
+  sync();
 }
 $('settingsForm').onsubmit = async e => {
   e.preventDefault();

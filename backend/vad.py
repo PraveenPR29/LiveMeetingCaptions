@@ -59,3 +59,27 @@ class SileroVAD:
     def has_speech(self, audio, min_seconds=0.25, min_ratio=0.12):
         secs, ratio = self.speech(audio)
         return secs >= min_seconds and ratio >= min_ratio
+
+    def stream(self):
+        return SileroStream(self.sess)
+
+
+class SileroStream:
+    """Streaming Silero VAD for one audio source: feed 512-sample (32 ms) chunks in order, get speech probability.
+    Keeps the model state and the 64-sample context between chunks, as the reference streaming iterator does.
+    One instance per source, used only by that source's capture thread."""
+
+    def __init__(self, sess):
+        self.sess = sess
+        self.reset()
+
+    def reset(self):
+        self.state = np.zeros((2, 1, 128), dtype=np.float32)
+        self.context = np.zeros((1, CONTEXT), dtype=np.float32)
+        self.sr = np.array(SR, dtype=np.int64)
+
+    def __call__(self, chunk):
+        x = np.concatenate([self.context, np.asarray(chunk, np.float32)[None, :CHUNK]], axis=1)
+        p, self.state = self.sess.run(None, {"input": x, "state": self.state, "sr": self.sr})
+        self.context = x[:, -CONTEXT:]
+        return float(p[0, 0])

@@ -131,8 +131,16 @@
       the language box on the Live tab, the app uses the best model for it automatically: AI4Bharat models for Hindi,
       Telugu, Kannada, Malayalam, Bengali, Marathi, Gujarati and Punjabi (137 MB each, downloaded the first time), and
       Whisper Large v3 Turbo for all other languages.</p>
-    <label>Custom words (names, products, jargon)
-      <input name="custom_words" placeholder="e.g. Finnovic, Ravi, UPI, Kubernetes"></label>
+    <div class="langpick">
+      <b>Meeting languages</b> <span class="muted">(what "Auto" listens for)</span>
+      <div id="langPick"></div>
+      <input type="hidden" name="languages">
+      <p class="muted">English and Tamil only: one model understands both, including mixed Tamil–English, with no
+        guessing. Adding another language turns on spoken-language detection for each sentence (a little slower).</p>
+    </div>
+    <label>Custom words: names, products, technical terms (comma separated)
+      <input name="custom_words" placeholder="e.g. MT5, MetaTrader, PostgreSQL, Redis, Kubernetes, Finnovic"></label>
+    <p class="muted">Helps spell these correctly when they are actually said. They are never added when not spoken.</p>
 
     <h3>Speakers 👥</h3>
     <label class="check"><input type="checkbox" name="speaker_names"> Tell speakers apart (Speaker 1, Speaker 2…)</label>

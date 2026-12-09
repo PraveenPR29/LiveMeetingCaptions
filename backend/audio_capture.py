@@ -1,7 +1,13 @@
 """Capture system audio (WASAPI loopback) and the microphone, cut it into utterances.
 
-Each source runs in its own thread. A tiny energy-based voice detector splits the
-stream into utterances: an utterance ends after ~0.7 s of silence or 12 s of speech.
+Each source runs in its own thread with its own voice detector, so the two never affect each other.
+
+Segmentation (v1.1): Silero VAD on every 32 ms block decides speech / non-speech. (v1.0 used a fixed energy
+threshold, which measured on real meeting audio dropped quiet speakers entirely: stream WER 20.6% -> 41.9% when
+every third sentence was 20 dB quieter.) An utterance starts when speech is detected (with 320 ms kept from
+before), and ends after END_SILENCE_S of non-speech; long monologues are cut at a pause after SOFT_MAX_S
+(hard limit HARD_MAX_S). Utterances with less than MIN_SPEECH_S of detected speech are dropped (clicks, coughs).
+Joining utterances into full sentences / speaker turns happens in session.py.
 """
 import threading
 import time
@@ -13,11 +19,22 @@ import soundcard as sc
 import audio_fix  # noqa: F401  (mics with a plain float mix format, e.g. Brio webcams)
 
 SAMPLE_RATE = 16000
-BLOCK = 480                     # 30 ms blocks
-END_SILENCE_S = 0.6
-MAX_UTTERANCE_S = 12.0
-MIN_UTTERANCE_S = 0.5
-PRE_ROLL_BLOCKS = 10            # keep 300 ms before speech starts
+BLOCK = 512                     # 32 ms: Silero VAD's chunk size
+START_PROB = 0.5                # speech starts at this probability ...
+END_PROB = 0.35                 # ... and is counted as ended below this one (hysteresis)
+END_SILENCE_S = 0.6             # pause that ends an utterance
+SOFT_MAX_S = 20.0               # after this, end the utterance at the next short pause
+HARD_MAX_S = 28.0               # never longer (model windows are ~30 s)
+MIN_SPEECH_S = 0.2              # less detected speech than this = not words
+PRE_ROLL_BLOCKS = 10            # keep 320 ms before speech starts
+KEEP_TAIL_S = 0.3               # trailing silence kept after the last speech
+DIGITAL_SILENCE = 1e-4          # RMS below this is not even sent to the VAD
+AGC_TARGET = 0.05               # VAD input gain: recent peak level is lifted towards this RMS ...
+AGC_MAX_GAIN = 20.0             # ... by at most 26 dB
+AGC_DECAY = 0.98               # per 32 ms block: recovers in ~1.6 s, so a quiet speaker right after a loud one is lifted
+
+# fallback (only if the VAD model can't be loaded): v1.0 energy detector
+ENERGY_MIN = 0.006
 
 warnings.filterwarnings("ignore", message=".*data discontinuity.*")
 
@@ -32,21 +49,23 @@ def list_devices():
 
 
 class SourceStream(threading.Thread):
-    """One audio source. Calls on_utterance(source, audio, t_start) for each finished utterance
-    and keeps `current_audio()` available for live (partial) captions."""
+    """One audio source. Calls on_utterance(source, audio, t_start, t_end, speech_seconds) for each finished
+    utterance and keeps current_audio() available for live (partial) captions."""
 
-    def __init__(self, name, on_utterance, clock):
+    def __init__(self, name, on_utterance, clock, vad=None):
         super().__init__(daemon=True, name=f"capture-{name}")
         self.source = name              # "system" or "mic"
         self.on_utterance = on_utterance
         self.clock = clock              # function -> seconds since meeting start
+        self.vad = vad                  # SileroStream (per source) or None -> energy fallback
         self._stop_evt = threading.Event()
         self._lock = threading.Lock()
         self._buf = []                  # blocks of the current utterance
+        self._probs = []                # VAD probability per block of the current utterance
         self._pre = []
         self._in_speech = False
         self._silent_blocks = 0
-        self._noise = 0.003             # adaptive noise floor
+        self._noise = 0.003             # energy fallback: adaptive noise floor
         self._t_start = 0.0
         self.level = 0.0                # for the UI level meter
         self.error = None
@@ -75,46 +94,73 @@ class SourceStream(threading.Thread):
     def run(self):
         try:
             with self._recorder() as rec:
+                pending = np.zeros(0, np.float32)
                 while not self._stop_evt.is_set():
                     data = rec.record(numframes=BLOCK)
                     mono = data.mean(axis=1) if data.ndim > 1 else data
-                    self._process(mono.astype(np.float32))
+                    pending = np.concatenate([pending, mono.astype(np.float32)])
+                    while len(pending) >= BLOCK:            # always exactly 512-sample blocks for the VAD
+                        self._process(pending[:BLOCK])
+                        pending = pending[BLOCK:]
         except Exception as e:  # device missing, permission, etc.
             self.error = f"{self.source}: {e or type(e).__name__}"
         finally:
             self._flush()
 
+    # ------------------------------------------------------------------ segmentation
+    def _speech_prob(self, block, rms):
+        if self.vad is not None:
+            # automatic gain for the VAD input only (the audio for recognition is untouched): quiet / distant
+            # speakers are lifted towards a normal level. Measured on AMI meeting speech at -20 dB: speech blocks
+            # found 57% -> 75% (normal level: 75%); noise, hum and clicks: 0% either way.
+            self._peak = max(rms, getattr(self, "_peak", 1e-4) * AGC_DECAY)
+            gain = min(AGC_MAX_GAIN, max(1.0, AGC_TARGET / self._peak))
+            return 0.0 if rms < DIGITAL_SILENCE else self.vad(block * gain)
+        threshold = max(ENERGY_MIN, self._noise * 3.0)          # fallback: v1.0 energy detector
+        if rms <= threshold:
+            self._noise = 0.98 * self._noise + 0.02 * rms
+        return 1.0 if rms > threshold else 0.0
+
     def _process(self, block):
         rms = float(np.sqrt(np.mean(block ** 2)) + 1e-9)
         self.level = min(1.0, rms * 12)
-        threshold = max(0.006, self._noise * 3.0)
-        speaking = rms > threshold
-        if not speaking:                       # track background noise slowly
-            self._noise = 0.98 * self._noise + 0.02 * rms
-
+        p = self._speech_prob(block, rms)
+        block_s = len(block) / SAMPLE_RATE
         with self._lock:
             if not self._in_speech:
                 self._pre.append(block)
                 self._pre = self._pre[-PRE_ROLL_BLOCKS:]
-                if speaking:
+                if p >= START_PROB:
                     self._in_speech = True
                     self._buf = list(self._pre)
+                    self._probs = [0.0] * (len(self._pre) - 1) + [p]
                     self._pre = []
                     self._silent_blocks = 0
-                    self._t_start = max(0.0, self.clock() - PRE_ROLL_BLOCKS * BLOCK / SAMPLE_RATE)
+                    self._t_start = max(0.0, self.clock() - len(self._buf) * block_s)
                 return
             self._buf.append(block)
-            self._silent_blocks = 0 if speaking else self._silent_blocks + 1
-            dur = len(self._buf) * BLOCK / SAMPLE_RATE
-            if self._silent_blocks * BLOCK / SAMPLE_RATE >= END_SILENCE_S or dur >= MAX_UTTERANCE_S:
+            self._probs.append(p)
+            self._silent_blocks = self._silent_blocks + 1 if p < END_PROB else 0
+            dur = len(self._buf) * block_s
+            pause = self._silent_blocks * block_s
+            if pause >= END_SILENCE_S or (dur >= SOFT_MAX_S and pause >= 0.15) or dur >= HARD_MAX_S:
                 self._emit_locked()
 
     def _emit_locked(self):
-        audio = np.concatenate(self._buf) if self._buf else None
+        if not self._buf:
+            self._in_speech = False
+            return
+        block_s = len(self._buf[0]) / SAMPLE_RATE
+        keep_tail = int(round(KEEP_TAIL_S / block_s))
+        cut = len(self._buf) - max(0, self._silent_blocks - keep_tail)
+        blocks, probs = self._buf[:cut], self._probs[:cut]
+        audio = np.concatenate(blocks)
+        speech_s = sum(1 for p in probs if p >= START_PROB) * block_s
         t0 = self._t_start
-        self._buf, self._in_speech, self._silent_blocks = [], False, 0
-        if audio is not None and len(audio) / SAMPLE_RATE >= MIN_UTTERANCE_S:
-            self.on_utterance(self.source, audio, t0)
+        t1 = t0 + len(audio) / SAMPLE_RATE
+        self._buf, self._probs, self._in_speech, self._silent_blocks = [], [], False, 0
+        if speech_s >= MIN_SPEECH_S:
+            self.on_utterance(self.source, audio, t0, t1, speech_s)
 
     def _flush(self):
         with self._lock:
@@ -123,8 +169,9 @@ class SourceStream(threading.Thread):
 
 
 class AudioCapture:
-    def __init__(self, sources, on_utterance, clock):
-        self.streams = [SourceStream(s, on_utterance, clock) for s in sources]
+    def __init__(self, sources, on_utterance, clock, vad_factory=None):
+        self.streams = [SourceStream(s, on_utterance, clock, vad_factory() if vad_factory else None)
+                        for s in sources]
 
     def start(self):
         for s in self.streams:

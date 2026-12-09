@@ -59,10 +59,10 @@ def make_engine(spec, backend, models, app_language="auto", app_settings=None):
             s._eng_ready.wait()
 
         def run(a, lang):
-            if s.vad is not None and not s.vad.has_speech(a):
+            if hasattr(s, "recognize"):                      # v1.1: one public entry point (segments come from
+                return s.recognize(a, source="system")       # the streaming VAD, so no second VAD gate here)
+            if s.vad is not None and not s.vad.has_speech(a):    # v1.0: VAD gate, transcribe, junk filter
                 return {"text": "", "language": None, "dropped": "vad"}
-            if hasattr(s, "recognize"):                      # improved version: one public entry point
-                return s.recognize(a, source="system")
             r = s._transcribe(a)
             if WhisperONNX.is_junk(r):
                 return {**r, "text": "", "dropped": "junk"}
