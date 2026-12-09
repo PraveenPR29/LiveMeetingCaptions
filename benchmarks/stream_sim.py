@@ -53,9 +53,10 @@ def run(backend, set_name, n, quiet, language, block=None):
     import config
     audio_capture = importlib.import_module("audio_capture")
     session_mod = importlib.import_module("session")
-    for kv in CONSTS:                                     # experiments: --const TURN_MAX_S=15
+    for kv in CONSTS:                 # experiments: --const TURN_MAX_S=15 / --const audio_capture.KEEP_TAIL_S=0.5
         k, v = kv.split("=")
-        setattr(session_mod, k, float(v))
+        mod, k = (audio_capture, k.split(".", 1)[1]) if k.startswith("audio_capture.") else (session_mod, k)
+        setattr(mod, k, type(getattr(mod, k))(float(v)))
     settings = dict(config.DEFAULTS)
     settings.update({"language": language, "speaker_names": False, "source": "system"})
     items = read_manifest(HERE / "data" / set_name / "manifest.jsonl")
