@@ -15,6 +15,8 @@ import numpy as np
 import onnxruntime as ort
 from tokenizers import Tokenizer
 
+from ort_providers import providers
+
 SAMPLE_RATE = 16000
 N_FFT = 400
 HOP = 160
@@ -91,8 +93,8 @@ class WhisperONNX:
         onnx_dir = model_dir / "onnx"
         enc = next(p for p in [onnx_dir / "encoder_model_quantized.onnx", onnx_dir / "encoder_model.onnx"] if p.exists())
         dec = next(p for p in [onnx_dir / "decoder_model_merged_quantized.onnx", onnx_dir / "decoder_model_merged.onnx"] if p.exists())
-        self.encoder = ort.InferenceSession(str(enc), so, providers=["CPUExecutionProvider"])
-        self.decoder = ort.InferenceSession(str(dec), so, providers=["CPUExecutionProvider"])
+        self.encoder = ort.InferenceSession(str(enc), so, providers=providers())
+        self.decoder = ort.InferenceSession(str(dec), so, providers=providers())
 
         self.dec_inputs = {i.name: i for i in self.decoder.get_inputs()}
         self.dec_outputs = [o.name for o in self.decoder.get_outputs()]

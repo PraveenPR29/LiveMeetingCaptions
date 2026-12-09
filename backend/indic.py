@@ -13,6 +13,8 @@ from pathlib import Path
 import numpy as np
 import onnxruntime as ort
 
+from ort_providers import providers
+
 REPO = "nmukthap/vertexvoice-indic"
 LANGS = {"hi", "te", "kn", "ml", "bn", "mr", "gu", "pa", "ta"}
 FILES = ["model.int8.opt.onnx", "model.int8.opt.onnx.data", "vocab.txt", "mel_filters.json", "hanning_window.json"]
@@ -66,7 +68,7 @@ class IndicCTC:
         so = ort.SessionOptions()
         so.intra_op_num_threads = threads or max(1, (os.cpu_count() or 4) - 1)
         so.add_session_config_entry("session.intra_op.allow_spinning", "0")
-        self.sess = ort.InferenceSession(str(d / "model.int8.opt.onnx"), so, providers=["CPUExecutionProvider"])
+        self.sess = ort.InferenceSession(str(d / "model.int8.opt.onnx"), so, providers=providers())
 
     def features(self, x):
         x = np.asarray(x, np.float32)

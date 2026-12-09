@@ -18,6 +18,7 @@ import numpy as np
 import onnxruntime as ort
 
 from context_bias import BPETokenizer, apply_spelling, build_graph
+from ort_providers import providers
 
 SR = 16000
 FRAME_S = 0.08          # one encoder frame = 10 ms hop x 8 subsampling
@@ -122,7 +123,7 @@ class ParakeetONNX:
         so.execution_mode = ort.ExecutionMode.ORT_SEQUENTIAL
         so.graph_optimization_level = ort.GraphOptimizationLevel.ORT_ENABLE_ALL
         so.add_session_config_entry("session.intra_op.allow_spinning", "0")
-        self.enc = ort.InferenceSession(str(d / "encoder_int8.onnx"), so, providers=["CPUExecutionProvider"])
+        self.enc = ort.InferenceSession(str(d / "encoder_int8.onnx"), so, providers=providers())
         self.dec = Decoder(dict(np.load(d / "dec.npz", allow_pickle=False)))
         self.special = {i for i, p in enumerate(self.pieces) if p.startswith("<") and p.endswith(">")}
         # SentencePiece BPE: pieces are stored in merge order, so -index ranks merges exactly like the scores in

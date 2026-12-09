@@ -210,6 +210,23 @@ class Worker(unittest.TestCase):
         self.assertEqual(ts, sorted(ts))
         self.assertEqual(len(ts), 6)
 
+    def test_backlog_recognises_joined_line_once(self):
+        """When behind, waiting pieces of the same speaker are joined first and recognised once."""
+        eng = FakeEngine("kili")
+        s, st, ev = make_session(engines={"kili": eng})
+        items = [("system", tone_speech(2.0), 0.0, 2.0), ("system", tone_speech(2.0), 2.5, 4.5),
+                 ("system", tone_speech(2.0), 5.0, 7.0)]
+        self.run_worker(s, items)
+        self.assertEqual(len(s.meeting["lines"]), 1)
+        self.assertEqual(len(eng.calls), 2)                        # first piece (new line) + once for the rest
+        self.assertAlmostEqual(eng.calls[-1][0], 7.0, delta=0.05)   # 3 x 2 s + 2 x 0.5 s pauses
+
+    def test_backlog_warning(self):
+        s, st, ev = make_session(engines={"kili": FakeEngine("kili")})
+        items = [("system", tone_speech(8.0), 10.0 * i, 10.0 * i + 8.0) for i in range(5)]
+        self.run_worker(s, items)
+        self.assertTrue(any(e["type"] == "warning" and "behind" in e["message"] for e in ev))
+
     def test_waits_for_engines_before_recognising(self):
         s, st, ev = make_session(engines={"kili": FakeEngine("kili")})
         s._eng_ready = threading.Event()

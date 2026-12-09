@@ -125,7 +125,8 @@ def main():
     }
     out = Path(a.out)
     out.mkdir(parents=True, exist_ok=True)
-    tag = f"{a.label or 'run'}_{(a.set or manifest.parent.name)}_{a.engine.replace(':', '-')}_{a.lang}"
+    tag = f"{a.label or 'run'}_{(a.set or manifest.parent.name)}_{a.engine.replace(':', '-')}_{a.lang}" + \
+        (f"_{a.app_language}" if a.engine == "app" else "")
     (out / f"{tag}.json").write_text(json.dumps({"summary": summary, "clips": per}, ensure_ascii=False, indent=1),
                                      encoding="utf-8")
     print(json.dumps(summary, ensure_ascii=False))

@@ -60,6 +60,7 @@ LID_MIN_S = 1.2                  # shorter utterances keep the source's current 
 LID_SWITCH_PROB = 0.75           # a language switch needs this confidence, or two utterances in a row
 KILI_LANGS = {"en", "ta"}
 LEVEL_TARGET = 0.08              # speech RMS every utterance is levelled to before joining
+BACKLOG_WARN_S = 30.0            # warn when this much audio waits for recognition
 AUTOSAVE_EVERY_S = 10.0
 
 
@@ -334,6 +335,10 @@ class Session:
         self.running = False
         self._q.put(None)                 # worker finishes every waiting utterance, then exits
         self._worker_done.wait(timeout=120)
+        try:
+            self.flush_turns()            # any line still waiting for its final recognition
+        except Exception:
+            pass
         self.meeting["duration"] = fmt_ts(self.clock())
         self.meeting["ended_at"] = datetime.now().isoformat(timespec="seconds")
         self._save()
@@ -376,8 +381,9 @@ class Session:
         self._q.put((source, audio, t_start, t_end if t_end is not None else self.clock()))
 
     def _worker(self):
+        stop = False
         try:
-            while True:
+            while not stop:
                 try:
                     item = self._q.get(timeout=0.15)
                 except queue.Empty:
@@ -387,13 +393,28 @@ class Session:
                         except Exception as e:
                             self._warn_once("partial", f"Live preview error: {e}")
                     continue
-                if item is None:
-                    break
+                batch = [item]
+                while True:                              # everything already waiting, in order
+                    try:
+                        batch.append(self._q.get_nowait())
+                    except queue.Empty:
+                        break
+                if None in batch:
+                    stop = True
+                    batch = [b for b in batch if b is not None]
+                backlog = sum(len(b[1]) for b in batch) / SAMPLE_RATE
+                if backlog > BACKLOG_WARN_S:
+                    self._warn_once("backlog", f"Captions are {backlog:.0f} s behind: this PC is busy or the "
+                                               f"speech model is too slow. Settings > Speech model: choose a faster one.")
                 self._eng_ready.wait()                   # engines for this language may still be loading
-                try:
-                    self.process_utterance(*item)
-                except Exception as e:                   # one bad utterance must not stop the captions
-                    self._warn_once(f"err:{type(e).__name__}", f"Caption error (continuing): {e}")
+                for k, it in enumerate(batch):
+                    # more audio from the same source already waiting: just extend the line now and recognise
+                    # once with everything (no re-recognition of every intermediate piece when behind)
+                    defer = any(b[0] == it[0] for b in batch[k + 1:])
+                    try:
+                        self.process_utterance(*it, defer=defer)
+                    except Exception as e:               # one bad utterance must not stop the captions
+                        self._warn_once(f"err:{type(e).__name__}", f"Caption error (continuing): {e}")
         finally:
             self._worker_done.set()
 
@@ -486,8 +507,9 @@ class Session:
         gain = float(np.clip(LEVEL_TARGET / level, 0.1, 30.0))
         return np.clip(audio * gain, -1.0, 1.0).astype(np.float32)
 
-    def process_utterance(self, source, audio, t_start, t_end, speech_s=None):
-        """A finished utterance: continue the open line of this source/speaker, or start a new one."""
+    def process_utterance(self, source, audio, t_start, t_end, speech_s=None, defer=False):
+        """A finished utterance: continue the open line of this source/speaker, or start a new one.
+        defer: more audio of this source is waiting, so a joined line is only extended (recognised later)."""
         s = self.get_settings()
         st = self._src_state(source)
         audio = self._level(audio)
@@ -502,12 +524,18 @@ class Session:
             gap = np.zeros(int(gap_s * SAMPLE_RATE), np.float32)
             joined = np.concatenate([op["audio"], gap, audio])
             pieces = op["pieces"] + [(len(op["audio"]) + len(gap), t_start, len(audio))]
-            res = self.recognize(joined, source)
             op.update(audio=joined, t_end=t_end, pieces=pieces, sid=op["sid"] or sid)
+            if defer:
+                op["stale"] = True
+                return
+            op["stale"] = False
+            res = self.recognize(joined, source)
             if not res["text"]:
                 return                                   # nothing new understood: keep the line as it was
             self._update_line(op, res, t_end, s)
             return
+        if op is not None and op.get("stale"):           # a deferred line still needs its final recognition
+            self._refresh(op)
         res = self.recognize(audio, source)
         if not res["text"]:
             self.emit({"type": "partial_clear", "source": source})
@@ -519,8 +547,16 @@ class Session:
         st["open"] = {"line": line, "audio": audio, "t_end": t_end, "sid": sid,
                       "pieces": [(0, t_start, len(audio))]}
 
+    def _refresh(self, op):
+        op["stale"] = False
+        res = self.recognize(op["audio"], op["line"]["source"])
+        if res["text"]:
+            self._update_line(op, res, op["t_end"], self.get_settings())
+
     def flush_turns(self):
         for st in self._src.values():
+            if st["open"] is not None and st["open"].get("stale"):
+                self._refresh(st["open"])
             st["open"] = None
 
     def _speaker_for(self, source, audio):

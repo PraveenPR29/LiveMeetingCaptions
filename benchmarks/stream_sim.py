@@ -13,12 +13,13 @@ import importlib
 import json
 import random
 import sys
-import threading
+import time
 from pathlib import Path
 
 import numpy as np
 
 HERE = Path(__file__).parent
+CONSTS = []
 sys.path.insert(0, str(HERE))
 from bench_utils import SR, error_counts, load_wav, rates, read_manifest  # noqa: E402
 
@@ -52,8 +53,11 @@ def run(backend, set_name, n, quiet, language, block=None):
     import config
     audio_capture = importlib.import_module("audio_capture")
     session_mod = importlib.import_module("session")
+    for kv in CONSTS:                                     # experiments: --const TURN_MAX_S=15
+        k, v = kv.split("=")
+        setattr(session_mod, k, float(v))
     settings = dict(config.DEFAULTS)
-    settings.update({"language": "auto", "speaker_names": False, "source": "system"})
+    settings.update({"language": language, "speaker_names": False, "source": "system"})
     items = read_manifest(HERE / "data" / set_name / "manifest.jsonl")
     stream, refs, spans = build_stream(items, n, quiet)
 
@@ -73,12 +77,16 @@ def run(backend, set_name, n, quiet, language, block=None):
     clock = {"t": 0.0}
     segs = []
 
+    proc = []
+
     def on_utt(source, audio, t0, *rest):
         segs.append((t0, clock["t"], len(audio) / SR))
+        w0 = time.perf_counter()
         if hasattr(s, "process_utterance"):               # v1.1: (source, audio, t_start, t_end, speech_s)
             s.process_utterance(source, audio, t0, *rest)
         else:                                             # v1.0: (source, audio, t_start) + end = now
             s._final(source, audio, t0, clock["t"])
+        proc.append(time.perf_counter() - w0)
 
     vad = s.vad.stream() if (s.vad is not None and hasattr(s.vad, "stream")) else None
     st = audio_capture.SourceStream("system", on_utt, lambda: clock["t"], *([vad] if vad else []))
@@ -101,6 +109,9 @@ def run(backend, set_name, n, quiet, language, block=None):
             "segments": len(segs), "lines": len(lines), "short_lines(<=2 words)": frag,
             "stream_WER": round(wer * 100, 2), "stream_CER": round(cer * 100, 2),
             "sub": c["sub"], "del": c["del"], "ins": c["ins"], "ref_words": c["ref_words"],
+            # processing time per finished utterance (caption appears this long after the end-of-speech pause)
+            "proc_mean_s": round(float(np.mean(proc)), 3) if proc else None,
+            "proc_p95_s": round(float(np.percentile(proc, 95)), 3) if proc else None,
             "sample_lines": [l["text"] for l in lines[:6]]}
 
 
@@ -112,12 +123,14 @@ def main():
     ap.add_argument("--language", default="auto")
     ap.add_argument("--backend", default=str(HERE.parent / "backend"))
     ap.add_argument("--label", default="")
+    ap.add_argument("--const", action="append", default=[], help="override a session constant, e.g. TURN_MAX_S=15")
     a = ap.parse_args()
+    CONSTS.extend(a.const)
     r = run(Path(a.backend), a.set, a.clips, a.quiet, a.language)
     r["label"] = a.label
     out = HERE / "results"
     out.mkdir(exist_ok=True)
-    (out / f"stream_{a.label or 'run'}_{a.set}_q{a.quiet}.json").write_text(json.dumps(r, ensure_ascii=False, indent=1),
+    (out / f"stream_{a.label or 'run'}_{a.set}_{a.language}_q{a.quiet}.json").write_text(json.dumps(r, ensure_ascii=False, indent=1),
                                                                          encoding="utf-8")
     print(json.dumps(r, ensure_ascii=False))
 
