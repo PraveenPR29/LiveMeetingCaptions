@@ -3,6 +3,21 @@
 All accuracy numbers are from the benchmark in `benchmarks/` (public research recordings unless stated);
 real-meeting accuracy remains to be measured with your own recordings.
 
+## Unreleased – Phase A: speech after digital silence
+
+* **The start of a sentence after true digital silence is no longer missed** (finding F2 of
+  `docs/AUDIO_PIPELINE_DIAGNOSIS_2026-12-10.md`). Exact digital silence (all samples zero) is now given to the speech
+  detector instead of being skipped, so it no longer keeps the memory of the previous sentence. Near-silent audio
+  is handled exactly as before. `audio_capture.py` only; switch: `SourceStream.vad_silence_feed`.
+  * 10 Dec benchmark track 01 (synthetic voices, silent gaps), full pipeline: WER 24.1% → 7.8%, deleted words 32 → 3.
+  * Stream benchmark, normal level, compared with 1.4.1: unchanged on AMI, EdAcc, MILE Tamil, Tamil-English and Hindi;
+    Earnings-22 9.62% → 9.19%.
+  * With quiet speakers, mean of 5 stream orders: Tamil-English 11.67% → 10.75%, Earnings-22 9.32% → 8.89%,
+    AMI 19.59% → 20.06%. One AMI order is worse by +2.05: a quiet speaker merged into a loud speaker's utterance.
+    That weakness already existed (finding F5).
+  * Not yet measured on a real Teams / Meet / Zoom recording: the next test with Save audio on will show how much
+    digital silence real meeting audio contains.
+
 ## 1.4.1 – UI fix
 
 * **Window controls no longer disappear in a narrow window.** The custom title bar needed ~470 px but the window

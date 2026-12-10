@@ -73,6 +73,26 @@ class Segmentation(unittest.TestCase):
         self.assertEqual(len(out_mic), 1)
         self.assertEqual(out_sys, [])
 
+    def test_digital_silence_is_fed_to_vad_but_never_speech(self):
+        """10 Dec tests: skipping digital silence left the VAD's memory at the last speech, and the start of the
+        next sentence was missed. Silent blocks must reach the VAD (as silence) and never count as speech."""
+        seen = []
+
+        class Spy:
+            def __call__(self, block):
+                seen.append(float(np.abs(block).max()))
+                return 0.99                                # even a VAD that says "speech" must not win here
+        st, out = collect(Spy())
+        feed(st, np.zeros(SR, np.float32))
+        st._flush()
+        self.assertEqual(len(seen), SR // 512, "every silent block reaches the VAD")
+        self.assertEqual(max(seen), 0.0)
+        self.assertEqual(out, [])
+        # near-silent but not zero (soft passages of quiet speech): not fed, as before (benchmark regression)
+        seen.clear()
+        feed(st, silence(1.0, level=0.00003))
+        self.assertEqual(seen, [])
+
     def test_energy_fallback_without_vad(self):
         st = ac.SourceStream("mic", lambda *a: None, lambda: 0.0, None)
         out = []
@@ -112,6 +132,14 @@ class RealVAD(unittest.TestCase):
         rng = np.random.default_rng(0)
         out = self.run_stream((rng.standard_normal(SR * 5) * 0.01).astype(np.float32))
         self.assertEqual(out, [])
+
+    def test_speech_after_digital_silence_found(self):
+        """Speech, 3 s of digital silence, speech again: both are found, and the second starts on time."""
+        x = self.clip[: SR * 3]
+        out = self.run_stream(np.concatenate([x, np.zeros(SR * 3, np.float32), x]))
+        self.assertGreaterEqual(len(out), 2)
+        second_start = 0.5 + 6.0                              # run_stream adds 0.5 s before
+        self.assertTrue(any(abs(o[2] - second_start) < 0.6 for o in out), [round(o[2], 2) for o in out])
 
     def test_stream_matches_batch(self):
         s = self.vad.stream()

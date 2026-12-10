@@ -30,7 +30,8 @@ HARD_MAX_S = 28.0               # never longer (model windows are ~30 s)
 MIN_SPEECH_S = 0.2              # less detected speech than this = not words
 PRE_ROLL_BLOCKS = 10            # keep 320 ms before speech starts
 KEEP_TAIL_S = 0.3               # trailing silence kept after the last speech
-DIGITAL_SILENCE = 1e-4          # RMS below this is not even sent to the VAD
+DIGITAL_SILENCE = 1e-4          # RMS below this is never speech (the VAD is fed true silence instead)
+_SILENT_BLOCK = np.zeros(512, np.float32)
 AGC_TARGET = 0.05               # VAD input gain: recent peak level is lifted towards this RMS ...
 AGC_MAX_GAIN = 20.0             # ... by at most 26 dB
 HISTORY_S = 30.0                # raw audio kept per source (echo / duplicate check between the sources)
@@ -112,6 +113,7 @@ class SourceStream(threading.Thread):
         self.on_utterance = on_utterance
         self.clock = clock              # function -> seconds since meeting start
         self.vad = vad                  # SileroStream (per source) or None -> energy fallback
+        self.vad_silence_feed = True    # give exact digital silence to the VAD (False = v1.4.1 behaviour)
         self.taps = list(taps or [])    # raw-audio listeners (recording, audio check): f(block)
         self.device = device            # None/'' = Windows default; a device name; or an app-only capture object
         self.device_info = {}           # what is actually used: name, native rate / channels, fallback warning
@@ -180,7 +182,16 @@ class SourceStream(threading.Thread):
             # found 57% -> 75% (normal level: 75%); noise, hum and clicks: 0% either way.
             self._peak = max(rms, getattr(self, "_peak", 1e-4) * AGC_DECAY)
             gain = min(AGC_MAX_GAIN, max(1.0, AGC_TARGET / self._peak))
-            return 0.0 if rms < DIGITAL_SILENCE else self.vad(block * gain)
+            if rms < DIGITAL_SILENCE:
+                # Never speech. Exact digital silence (all samples 0: meeting apps send it between talkers) is
+                # also given to the VAD, so its memory follows the audio: skipping it left the state of the last
+                # speech in place and the start of the next sentence was missed (10 Dec tests, track 01: deleted
+                # words 32 -> 3). Only exact zeros: feeding the near-silent dips inside quiet speech cut that
+                # speech short (stream benchmark, quiet speakers: AMI +2.6, Tamil-English +2.0 WER points).
+                if self.vad_silence_feed and not block.any():
+                    self.vad(_SILENT_BLOCK)
+                return 0.0
+            return self.vad(block * gain)
         threshold = max(ENERGY_MIN, self._noise * 3.0)          # fallback: v1.0 energy detector
         if rms <= threshold:
             self._noise = 0.98 * self._noise + 0.02 * rms
