@@ -320,6 +320,7 @@ class Session:
         self._pending_bookmark = False
         self._last_sid = {}
         self._warned = set()
+        self._lang_low = []                # wrong-language counter starts fresh for every meeting
         self._reset_turns()
         self._prepare_engine(s["language"])
         self._t0 = time.time()
@@ -766,7 +767,7 @@ class Session:
             if tr:
                 line["translation"] = tr
 
-    def _check_language(self, line, res):
+    def _check_language(self, line, res, count=True):
         """Speech in a language the active model does not know gives consistently low confidence (measured: Hindi
         through the English/Tamil model: avg log-prob -0.39 to -0.99, median -0.66; real English / Tamil: median
         -0.02 to -0.05, worst clip -0.47). 3 of the last 4 lines below the limit -> one warning + a mark on those
@@ -776,6 +777,10 @@ class Session:
         low = res["avg_logprob"] < WRONG_LANGUAGE_LOGPROB
         if low:
             line["language_doubt"] = True
+        else:
+            line.pop("language_doubt", None)
+        if not count:
+            return
         recent = self.__dict__.setdefault("_lang_low", [])
         recent.append(low)
         del recent[:-4]
@@ -816,6 +821,7 @@ class Session:
         before = set(line.get("alerts") or [])
         with self._lock:
             self._fill(line, res, op["pieces"], s)
+            self._check_language(line, res, count=False)    # the grown sentence decides its own mark
             line["t_end"] = round(t_end, 2)
             line["updated_at"] = round(self.clock(), 2)
             hits = self._alert_hits(line["text"] + " " + line.get("translation", ""), s.get("alert_keywords", ""))

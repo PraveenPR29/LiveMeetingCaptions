@@ -191,6 +191,16 @@ class WrongLanguage(unittest.TestCase):
         self.assertTrue(s.meeting["lines"][-1]["language_doubt"])
         self.assertNotIn("language_doubt", s.meeting["lines"][0])
 
+    def test_grown_line_is_rechecked(self):
+        eng = FakeEngine("kili", avg_logprob=-0.7)
+        s, st, ev = make_session(engines={"kili": eng})
+        utt(s, "system", 0.0, 2.0)
+        self.assertTrue(s.meeting["lines"][0]["language_doubt"])
+        eng.avg_logprob = -0.05                    # the whole sentence, recognised with context, is confident
+        utt(s, "system", 2.5, 2.0)
+        self.assertEqual(len(s.meeting["lines"]), 1)
+        self.assertNotIn("language_doubt", s.meeting["lines"][0])
+
 
 class Worker(unittest.TestCase):
     def run_worker(self, s, items):
