@@ -3,7 +3,7 @@
 All accuracy numbers are from the benchmark in `benchmarks/` (public research recordings unless stated);
 real-meeting accuracy remains to be measured with your own recordings.
 
-## Unreleased – Phase A: speech after digital silence
+## 1.4.2 – Phase A: speech after digital silence
 
 * **The start of a sentence after true digital silence is no longer missed** (finding F2 of
   `docs/AUDIO_PIPELINE_DIAGNOSIS_2026-12-10.md`). Exact digital silence (all samples zero) is now given to the speech
