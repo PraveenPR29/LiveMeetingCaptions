@@ -1,0 +1,192 @@
+﻿#################### REAL AMI meeting (test pack 02)
+gain 1.0  via44k False  rms 0.0473
+A fixed 8 s windows      : WER 30.3% CER 25.6%  S/D/I 13/31/3  (155 ref words)
+B VAD utterances alone   : WER 22.6% CER 14.5%  S/D/I 19/12/4  (155 ref words)
+C full pipeline (joining): WER 21.3% CER 13.6%  S/D/I 17/13/3  (155 ref words)
+D pipeline, no joining   : WER 21.9% CER 14.9%  S/D/I 16/14/4  (155 ref words)
+
+16 VAD utterances:
+    0.70-  1.54 ( 0.8s)  So.
+    1.95-  5.44 ( 3.5s)  They've got a whole chunk about sort of just IR isn't it?
+    6.85-  9.89 ( 3.0s)  So you could zap through these topics.
+   10.21- 12.67 ( 2.5s)  Meetings. Meetings, sorry.
+   14.18- 17.79 ( 3.6s)  It's not a compound noun, it's just two words together.
+   19.62- 24.03 ( 4.4s)  and they just want to go there and see stuff, then they can immediately go and browse that.
+   25.50- 30.50 ( 5.0s)  Get out of the bloody way I'm trying to search the device.
+   33.47- 36.45 ( 3.0s)  I've got a doctor's appointment at 10 to two.
+   38.82- 42.91 ( 4.1s)  Whatever you give me, I can do it, I think.
+   44.35- 51.87 ( 7.5s)  as in the not even the meetings, but the name of the meetings. So, you know, say you want to search for the word language.
+   53.44- 55.36 ( 1.9s)  So yeah.
+   55.68- 58.75 ( 3.1s)  So just sort of based on that as well. Yeah.
+   61.28- 63.90 ( 2.6s)  Intext theory, that's how all it is.
+   65.73- 71.71 ( 6.0s)  I don't think we had that in the document.
+   73.44- 76.06 ( 2.6s)  You could make it more complicated and make it different.
+   76.38- 77.89 ( 1.5s)  But yeah.
+#################### REAL business call (test pack 03)
+gain 1.0  via44k False  rms 0.0504
+A fixed 8 s windows      : WER 12.7% CER 7.9%  S/D/I 8/8/9  (197 ref words)
+B VAD utterances alone   : WER 8.1% CER 4.3%  S/D/I 9/2/5  (197 ref words)
+C full pipeline (joining): WER 7.6% CER 4.1%  S/D/I 8/2/5  (197 ref words)
+D pipeline, no joining   : WER 8.6% CER 4.7%  S/D/I 9/2/6  (197 ref words)
+
+13 VAD utterances:
+    0.70-  8.45 ( 7.7s)  There are very few elongated pools of capital, as large as ours, that can take advantage of dislocations.
+   11.01- 15.74 ( 4.7s)  It still feels to us like we're in the earliest stages.
+   16.06- 22.14 ( 6.1s)  uh you know one of the one of those products that seems to be taking or having a lot of mind share you know
+   27.74- 28.67 ( 0.9s)  
+   28.99- 30.37 ( 1.4s)  Brian, it's Rob. So
+   31.90- 34.21 ( 2.3s)  But what you really saw is a big driver
+   34.53- 47.30 (12.8s)  When you add up deployment for us in infrastructure, core private equity, growth, and real estate equity. So these are the areas that are going to generate undeployment, can generate sizable capital markets fees.
+   48.70- 57.92 ( 9.2s)  And the other neat point about that hundred 21 billion is that 45% of it came from strategies that didn't exist at KKR 5 years ago.
+   60.45- 64.61 ( 4.2s)  Um so no change in our appetite.
+   66.11- 80.32 (14.2s)  You know, I think the big advantage here is we come into 2022 with over 15 billion of embedded revenue that sits in our balance sheet between gross and realized carry and the embedded gains of our investment portfolio.
+   81.73- 84.80 ( 3.1s)  And you also see it in our operating statistics.
+   87.20- 90.69 ( 3.5s)  And so when you combine all of that, we think we're really well positioned.
+   92.10- 94.27 ( 2.2s)  It's thanks for asking the question.
+#################### REAL Indian English (test pack 04)
+gain 1.0  via44k False  rms 0.0506
+A fixed 8 s windows      : WER 10.0% CER 7.4%  S/D/I 5/13/2  (201 ref words)
+B VAD utterances alone   : WER 7.0% CER 5.4%  S/D/I 3/11/0  (201 ref words)
+C full pipeline (joining): WER 7.0% CER 4.9%  S/D/I 3/11/0  (201 ref words)
+D pipeline, no joining   : WER 7.0% CER 4.9%  S/D/I 3/11/0  (201 ref words)
+
+10 VAD utterances:
+    0.70- 12.74 (12.0s)  So we look at we look at options. So I went on since he likes paneer, I went on to learning different ways of making paneer because with Indian food
+   14.14- 16.58 ( 2.4s)  What happens is we have
+   17.98- 20.83 ( 2.8s)  so many vegetables, you know.
+   22.27- 31.81 ( 9.5s)  And there's so much diversity in terms of food. Like every state, or you can make one vegetable in five different ways, believe it or not.
+   33.22- 41.63 ( 8.4s)  So I keep trying different recipes and some of the things that I've learned how to make is panel butter masala.
+   43.07- 48.67 ( 5.6s)  and paneer கனயி and you know a lot of food a lot of food
+   50.08- 55.81 ( 5.7s)  And I even tried my hands on this Indian sweet. I don't know whether you've heard of it. It's called Peda.
+   57.28- 64.00 ( 6.7s)  Well, it's milk. It's a lot of milk powder and milk together.
+   65.41- 78.72 (13.3s)  and sugar, of course. But generally, we tend to make sweets. There are some people who have a sweet tooth that they could have sweet, something sweet every day after every meal.
+   80.13- 92.16 (12.0s)  But in our case, when we do, particularly during festivals, we make a lot of sweets. It's auspicious in our culture to make sweets.
+#################### REAL far mic (test pack 08)
+gain 1.0  via44k False  rms 0.0488
+A fixed 8 s windows      : WER 33.1% CER 24.5%  S/D/I 21/21/5  (142 ref words)
+B VAD utterances alone   : WER 35.2% CER 24.5%  S/D/I 28/17/5  (142 ref words)
+C full pipeline (joining): WER 29.6% CER 21.1%  S/D/I 23/14/5  (142 ref words)
+D pipeline, no joining   : WER 35.2% CER 24.1%  S/D/I 29/16/5  (142 ref words)
+
+12 VAD utterances:
+    0.83-  4.42 ( 3.6s)  Just all here and here is just go to wherever.
+    4.80-  6.02 ( 1.2s)  The government.
+    8.26- 11.26 ( 3.0s)  Well, I'd like to load up. Like the thing is, I think...
+   12.74- 16.35 ( 3.6s)  Browsed by meeting, browsed by law, browsed by speaker.
+   17.98- 24.86 ( 6.9s)  If you were there's a whole load about it in mining insurance.
+   26.27- 31.14 ( 4.9s)  cache the results in a nice little format that'll make things.
+   31.49- 32.61 ( 1.1s)  A bit easier.
+   34.08- 36.22 ( 2.1s)  Right now I think just the topic ones.
+   38.08- 42.62 ( 4.5s)  I mean, that she collected. Oh right, oh yeah, sorry.
+   44.06- 47.55 ( 3.5s)  Is it for the entire corpus?
+   49.06- 55.14 ( 6.1s)  Because somebody's done the keywords or the IDFs or the DFs already with me and not too probably left.
+   56.67- 63.74 ( 7.1s)  If there were 15 meetings of languages in, then it's going to show you those and rank them as to which is the highest. Which is the highest?
+#################### TTS 01 at 30% volume via 44.1k
+gain 0.3  via44k True  rms 0.0306
+A fixed 8 s windows      : WER 10.2% CER 4.4%  S/D/I 15/3/7  (245 ref words)
+B VAD utterances alone   : WER 19.6% CER 13.1%  S/D/I 18/28/2  (245 ref words)
+C full pipeline (joining): WER 18.8% CER 12.3%  S/D/I 20/24/2  (245 ref words)
+D pipeline, no joining   : WER 19.6% CER 13.1%  S/D/I 18/28/2  (245 ref words)
+
+25 VAD utterances:
+    0.00-  4.48 ( 4.5s)  Good morning, everyone. Shall we start the sprint review?
+    4.86-  8.26 ( 3.4s)  Morning. I have the deployment update for.
+    8.96- 13.82 ( 4.9s)  The staging release was completed yesterday at 6.45 p.m.
+   14.24- 17.79 ( 3.6s)  Did the database migration finish successfully?
+   19.39- 26.46 ( 7.1s)  Post the ResQL migration completed, and we verified the row counts against the previous database.
+   27.33- 28.70 ( 1.4s)  What about riddy?
+   29.02- 32.19 ( 3.2s)  had a cash invalidation issue in the last bill.
+   34.30- 36.13 ( 1.8s)  The Kash now expires after
+   36.45- 40.06 ( 3.6s)  minutes, and the refresh job runs every 5 minutes.
+   40.70- 43.49 ( 2.8s)  I want to discuss the Laginberg.
+   44.38- 47.26 ( 2.9s)  receiving error 401 after the session.
+   49.38- 51.17 ( 1.8s)  produced it yesterday.
+   52.13- 56.10 ( 4.0s)  was not being rotated when the access token expired.
+   56.86- 60.83 ( 4.0s)  Can we include the fix in version 1.3 point two?
+   62.40- 64.96 ( 2.6s)  provided the regression tests pass.
+   65.28- 68.22 ( 2.9s)  I will run the test suite after this meeting.
+   68.70- 77.60 ( 8.9s)  Please also check the MT5 account synchronization. The live server, and the CRM are showing different account counts.
+   78.46- 86.56 ( 8.1s)  I will compare the manager API response with the records stored in the database. We should not rely on cached sessions.
+   87.33- 88.83 ( 1.5s)  What is the target date?
+   89.15- 90.43 ( 1.3s)  Reduction release
+   92.13-100.61 ( 8.5s)  Provided quality assurance signs off by Wednesday afternoon. If we find a critical issue, we will move the release.
+  101.31-104.80 ( 3.5s)  Okay. Action items, fix the token.
+  105.12-109.73 ( 4.6s)  synchronization, verify MT5 synchronization, and share the test report.
+  112.96-118.50 ( 5.5s)  the database under these checks. Please assign the API issue to me as well.
+  120.38-122.78 ( 2.4s)  review progress tomorrow morning.
+#################### TTS 05 noisy
+gain 1.0  via44k False  rms 0.1069
+A fixed 8 s windows      : WER 14.7% CER 6.9%  S/D/I 23/3/10  (245 ref words)
+B VAD utterances alone   : WER 11.8% CER 4.6%  S/D/I 23/0/6  (245 ref words)
+C full pipeline (joining): WER 12.2% CER 4.6%  S/D/I 23/0/7  (245 ref words)
+D pipeline, no joining   : WER 12.2% CER 4.6%  S/D/I 23/0/7  (245 ref words)
+
+17 VAD utterances:
+    0.00-  4.51 ( 4.5s)  Good morning, everyone. Shall we start the sprint review?
+    4.86- 13.82 ( 9.0s)  Morning. I had the deployment update first. The staging release was completed yesterday at 6.45 p.m.
+   14.24- 17.86 ( 3.6s)  Did the Vatabase migration finish successfully?
+   18.18- 26.62 ( 8.4s)  Yes, post-GERSQL migration completed, and we verified the row counts against the previous database.
+   26.98- 32.26 ( 5.3s)  What about Widdy? We had a cash invalidation issue in the last meal.
+   32.70- 40.06 ( 7.4s)  That is fixed. The cash now expires after 15 minutes, and the refreshed job runs every 5 minutes.
+   40.70- 48.45 ( 7.7s)  I want to discuss the logging bug. Some humans are receiving a report 1 after the session expires.
+   48.83- 56.19 ( 7.4s)  We reproduced it yesterday. The refresh token was not being rotated when the access token expired.
+   56.58- 61.09 ( 4.5s)  Can we include the fix in version 1.3 point two?
+   61.47- 68.26 ( 6.8s)  Yes, provided the regression tests pass. I will run the test suite after this meeting.
+   68.70- 77.86 ( 9.2s)  Please also check the MTT time account synchronization. The Lime Server and the CRM are showing different account counts.
+   78.24- 86.72 ( 8.5s)  I will compare the manager API response with the records stored in the database. We should not rely on cached sessions.
+   87.07- 90.56 ( 3.5s)  What is the target date for the production release?
+   91.01-100.74 ( 9.7s)  Thursday, provided quality assurance signs off by Wednesday afternoon. If we find a critical issue, we will move the release.
+  101.09-111.68 (10.6s)  Okay. Action items. Fix the token rotation, Merit IMT time synchronization, and share the test report before four p.m.
+  112.06-118.69 ( 6.6s)  I will take the database and grid checks. Please assign the API issue to me as well.
+  119.10-124.77 ( 5.7s)  Done. Let's renew progress tomorrow morning. Thanks, everyone.
+#################### TTS 05 noisy at 30% volume via 44.1k
+gain 0.3  via44k True  rms 0.0321
+A fixed 8 s windows      : WER 13.5% CER 6.3%  S/D/I 23/2/8  (245 ref words)
+B VAD utterances alone   : WER 12.7% CER 4.5%  S/D/I 23/0/8  (245 ref words)
+C full pipeline (joining): WER 11.8% CER 4.5%  S/D/I 22/0/7  (245 ref words)
+D pipeline, no joining   : WER 11.8% CER 4.5%  S/D/I 22/0/7  (245 ref words)
+
+17 VAD utterances:
+    0.00-  4.51 ( 4.5s)  Good morning, everyone. Shall we start the sprint review?
+    4.86- 13.82 ( 9.0s)  Morning. I had the deployment update first. The staging release was completed yesterday at 6.45 p.m.
+   14.24- 17.86 ( 3.6s)  Did the Vatabase migration finish successfully?
+   18.18- 26.62 ( 8.4s)  Yes. Post the ResQL migration completed, and we verified the row counts against the previous database.
+   26.98- 32.26 ( 5.3s)  What about Widdy? We had a cash invalidation issue in the last bill.
+   32.67- 40.19 ( 7.5s)  That is fixed. The cash now expires after 15 minutes, and the refresh job runs every 5 minutes.
+   40.70- 48.45 ( 7.7s)  I want to discuss the logging bug. Some humans are receiving a report 1 after the session expires.
+   48.83- 56.19 ( 7.4s)  We reproduced it yesterday. The refresh token was not being rotated when the access token expired.
+   56.58- 61.09 ( 4.5s)  Can we include the fix in version 1.3 point two?
+   61.47- 68.29 ( 6.8s)  Yes, provided the regression tests pass, I will run the test suite after this meeting.
+   68.67- 77.86 ( 9.2s)  Please also check the empty time account synchronization. The LIME server and the CRM are showing different account counts.
+   78.21- 86.72 ( 8.5s)  I will compare the manager API response with the records stored in the database. We should not rely on cached sessions.
+   87.07- 90.59 ( 3.5s)  What is the target date for the production release?
+   91.01-100.74 ( 9.7s)  Thursday, provided quality assurance signs off by Wednesday afternoon. If we find a critical issue, we will move the release.
+  101.09-111.68 (10.6s)  Okay. Action item. Fix the token rotation, Merit IMT time synchronization, and share the test report before four p.m.
+  112.06-118.69 ( 6.6s)  I will take the database and read in checks. Please assign the API issue to me as well.
+  119.10-124.80 ( 5.7s)  Done. Let's renew progress tomorrow morning. Thanks, everyone.
+#################### TTS 02 Tamil
+gain 1.0  via44k False  rms 0.1126
+A fixed 8 s windows      : WER 74.6% CER 61.5%  S/D/I 92/115/1  (279 ref words)
+B VAD utterances alone   : WER 82.1% CER 70.7%  S/D/I 115/113/1  (279 ref words)
+C full pipeline (joining): WER 80.6% CER 67.2%  S/D/I 99/124/2  (279 ref words)
+D pipeline, no joining   : WER 83.5% CER 71.6%  S/D/I 113/118/2  (279 ref words)
+
+18 VAD utterances:
+    0.00-  7.42 ( 7.4s)  Vanakham. El Aram Vandutingala. In Aya Project Status Meeting Arambikalam.
+    7.78- 14.62 ( 6.8s)  நேற்று நம்ம testing முடிந்தது. ஆனால் login page-ல னு முருட்டீன்ன issue இருக்கு
+   15.01- 22.98 ( 8.0s)  Under issue in the browser La Farid. Chrome Lamatum Faridah, Ill Browser La Yum Faridah.
+   23.42- 31.20 ( 7.8s)  Chrome Matum Edge Irundri browser Lyum Farigiadu. Cash clear and the Alcilae Rumsariagi.
+   31.78- 39.07 ( 7.3s)  Sorry, I put in our browser kashmutum Karagamili. I can log you check panga.
+   39.55- 44.70 ( 5.2s)  Now in remediate to log analyze only update to the key win.
+   45.25- 49.63 ( 4.4s)  Database back up network is Ayaga Edit
+   50.08- 51.26 ( 1.2s)  ஆம் ஆம்.
+   52.35- 53.66 ( 1.3s)  create a Irick
+   54.21- 57.22 ( 3.0s)  Restore testament to me and say you lie.
+   57.95- 61.92 ( 4.0s)  Restore testume say Young. Back up Editad.
+   62.24- 63.10 ( 0.9s)  
+   63.42- 66.24 ( 2.8s)  or are you done to verify pungum?
+   66.82- 74.78 ( 8.0s)  Sorry. Under test Mudindadum Report Share Pan Mugiven. Very dava depending task Irika.
+   76.58- 81.60 ( 5.0s)  Client portal withdrawal status update ஆக punjum delay ஆகudu
+   81.92- 84.03 ( 2.1s)  Iயும் Check Pungal.
+   84.70- 88.26 ( 3.6s)  Sorry, I'm the task you now needed to keep in.
+   88.58- 92.48 ( 3.9s)  like there up till mean review panel

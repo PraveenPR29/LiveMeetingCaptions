@@ -1,0 +1,133 @@
+   7.84-  12.58 shown=  13.21 system S1  en    c=1.00 kili  | Good morning, everyone. Shall we start the sprint review?
+  12.90-  19.33 shown=  19.89 mic    you ta    c=0.63 kili language_doubt | bro அந்த பையன் transformers கஷ்டமா பேசுற வாங்குவாங்க. அதனால silent எடுத்து சொல்லுவாங்க bro.
+  12.99-  21.92 shown=  22.69 system S1  en    c=0.96 kili  | Morning. I have the deployment update first. The staging release was completed yesterday at 6.45 p.m.
+  22.34-  25.89 shown=  26.53 system S1  en    c=1.00 kili  | Did the database migration finish successfully?
+  22.31-  29.96 shown=  30.56 mic    you ta    c=0.87 kili  | எனக்கு இது கேக்கும்போது transformer-ல பேசுற மாதிரி இருக்குது. GTFile எப்படி பேசுவாங்க, ஆமா அந்த பேருக்கு பேசிட்டு இருக்கான்.
+  26.31-  34.56 shown=  35.32 system S1  en    c=0.96 kili  | Yes. Post the ResQL migration completed, and we verified the row counts against the previous database.
+  35.14-  40.39 shown=  40.99 system S1  en    c=0.87 kili  | What about Riddy's? We had a cache invalidation issue in the last bill.
+  42.40-  51.62 shown=  48.84 system S1  en    c=0.85 kili  | The Kashow expires after 15 minutes, and the refreshed dog runs every 5 minutes. I want to a Luggenberg.
+  52.23-  54.76 shown=  55.24 system S1  en    c=0.92 kili  | are receiving error for 1 after
+  57.44-  64.22 shown=  59.72 system S1  en    c=0.99 kili  | reproduced it yesterday. Was not being rotated when the access token expired.
+  64.77-  74.60 shown=  69.70 system S1  en    c=0.99 kili  | Can we include the fix in version 1.3 point two? Yes, provided the regression tests pass. I will run the tests.
+  75.49-  85.70 shown=  76.72 system S1  en    c=0.97 kili  | meeting. Please also check the MT5 account synchronization. The live server. The CRM are showing different account counts.
+  86.47-  94.47 shown=  95.21 system S1  en    c=0.99 kili  | I will compare the manager API response with the records stored in the database. We should not rely on cached sessions.
+  97.73- 108.65 shown=  98.93 system S1  en    c=0.98 kili  | release. Provided quality assurance signs off by Wednesday afternoon. If we find a critical issue, we will move the release.
+ 109.41- 111.71 shown= 112.17 system S1  en    c=0.85 kili  | Okay, action items.
+ 113.60- 119.77 shown= 120.42 system S1  en    c=0.95 kili  | verify MT5 synchronization, and share the test report before 4 pm.
+ 120.26- 126.75 shown= 127.42 system S1  en    c=0.91 kili  | I will take the database, and read his text. Please assign the API issue to me as well.
+ 128.58- 132.80 shown= 132.22 system S1  en    c=0.99 kili  | review progress tomorrow morning. Thanks, everyone.
+ 141.52- 148.94 shown= 144.20 system S1  en    c=0.61 kili language_doubt | Vanakham. Ilarimvan, Ingarah, Ingaya Project Status Meeting Arambikalam.
+ 149.36- 156.17 shown= 157.00 system S1  ta    c=0.89 kili  | நேற்று நம்ம testing முடிந்தது. ஆனால் login page-ல இந்த ஒரு சின்ன issue இருக்கு
+ 156.53- 164.52 shown= 160.24 system S1  en    c=0.61 kili language_doubt | Under issue in the browser La Faridia Rome Lamatum Farida, Illosa La Yum Faridah
+ 164.98- 172.75 shown= 173.62 system S1  en    c=0.47 kili language_doubt | Chrome Mutum Edgeirundser Lyum Varagi. Cash clear panni Alcila Suriagi.
+ 173.30- 180.59 shown= 178.53 system S1  en    c=0.67 kili language_doubt | Sorry, I put in our browser kashmutum Karanamila. I can log you.
+ 181.07- 191.15 shown= 186.94 system S1  en    c=0.56 kili language_doubt | Now in Rimadiatik log analyze on the update project even Database Back up Nate Vira Visariaga Editta
+ 191.79- 198.76 shown= 199.45 system S1  en    c=0.58 kili language_doubt | AM. Backup file create Ayruku. Restore test மட்டுமின்unseyavili.
+ 199.15- 207.79 shown= 208.55 system S1  en    c=0.50 kili language_doubt | Restore testume say unbackup editadin port. Restore Agu Dani verify panamin.
+ 208.27- 212.14 shown= 212.71 system S1  en    c=0.62 kili language_doubt | Sorry, under Test Mudinda Ghum Report Sherpa.
+ 214.79- 220.01 shown= 220.66 system S1  en    c=0.71 kili  | In IKU Number Sprint Review Meeting the Mudali deployment Status Park
+ 223.48- 233.33 shown= 227.46 system S1  en    c=0.98 kili  | We can proceed with the production release after the final SIC. The database backup, been verified, and the deployment package is ready.
+ 241.07- 245.78 shown= 242.84 system S1  en    c=0.90 kili  | Good morning, we start the sprint renew.
+ 247.83- 255.18 shown= 249.94 system S1  en    c=0.89 kili  | the deployment update for staging release was completed yesterday at 6.45 p.m
+ 255.59- 260.53 shown= 259.67 system S1  en    c=0.95 kili  | Did the MetaMase migration finish successfully? Yes.
+ 263.40- 267.34 shown= 264.80 mic    you ta    c=0.69 kili language_doubt | உம் sir.
+ 260.97- 267.79 shown= 268.48 system S1  en    c=0.95 kili  | First the SQL migration completed, and we verified the row counts against the previous database.
+ 269.23- 270.16 shown= 270.58 mic    you en    c=0.29 kili language_doubt | Big.
+ 271.72- 277.86 shown= 273.91 mic    you ta    c=0.63 kili language_doubt | உம் இந்த வாங்கப்போ தெரியல.
+ 268.59- 275.28 shown= 274.19 system S1  en    c=0.87 kili  | What about Riddie? We had a cash invalidation issue in the last bill. Nothing fixed.
+ 275.62- 284.40 shown= 282.13 system S1  en    c=0.91 kili  | The cash now expires after 15 minutes, and the refresh job runs every 5 minutes. I want to discuss the luggage.
+ 279.15- 286.67 shown= 287.48 mic    you ta    c=0.56 kili language_doubt | bro attack எட்ணு வாங்க. அவங்களுக்கு கடை மூடின்னு வச்சுக்கிறான். எங்க இருக்குன்னு கேட்டுக்கிட்டீங்க.
+ 285.43- 287.99 shown= 288.49 system S1  en    c=0.67 kili language_doubt | not receiving error for near-one after.
+ 286.99- 297.39 shown= 291.34 mic    you ta    c=0.78 kili  | நானும் யோசிச்சேன். bro ஓடி போயிடலாம் ஏத்தனா சாப்பிடுற waste சாப்பிடுறீங்க, அதிகம் waste பண்ணும் போது.
+ 290.74- 300.85 shown= 298.43 system S1  en    c=0.98 kili  | produced it yesterday the refresh token was not being rotated when the access token expired can we include the fix in version 1 point
+ 297.71- 302.64 shown= 303.14 mic    you ta    c=0.37 kili language_doubt | bro இதுன்னா மயிலாங்க என்ன bro.
+ 304.01- 309.55 shown= 306.82 system S1  en    c=0.99 kili  | Why did the regression tests pass? We'll run the test suite after this meeting.
+ 308.20- 316.49 shown= 310.33 mic    you ta    c=0.79 kili  | அது அன்புல bro என்ன தெரியல, யாருக்கு அவளுக்கு அவ்வளவுதான் இருக்கும். bro என்னிதான் என்னதான்.
+ 310.13- 318.35 shown= 319.17 system S1  en    c=0.90 kili  | Please also check the MT Time account synchronization. The LIME server and the CRM are showing different account counts.
+ 316.82- 318.74 shown= 319.28 mic    you en    c=0.66 kili language_doubt | ma'am, ma'am.
+ 319.86- 328.05 shown= 328.87 system S1  en    c=0.99 kili  | I will compare the manager API response with the records stored in the database. We should not rely on cached sessions.
+ 328.50- 331.79 shown= 332.38 system S1  en    c=0.99 kili  | What is the target date for the production release?
+ 332.74- 341.93 shown= 342.74 system S1  en    c=0.99 kili  | Thursday, provided quality assurance signs off by Wednesday afternoon. If we find a critical issue, we will move the release.
+ 320.27- 347.21 shown= 349.07 mic    you en    c=0.75 kili  | Need a workflow document with spring charts from client and administ sites that shows how the CRM conference are leading. For example, how Put displayed in the six need approval back to approval different standards. The valid ID is down and that will have. See what will happen? What is workflow, the flow and bank transferring them, flow and client register all the processes and the approvals, etc.
+ 347.21- 354.09 shown= 349.16 mic    you ta    c=0.72 kili echo | அதாவது இப்ப நீங்க காதுல மாட்டிக்கிட்டா ஒரு பாத்துட்டு வந்திருக்கும் அப்படின்றீங்க.
+ 342.42- 349.33 shown= 350.01 system S1  en    c=0.81 kili  | Okay, action items, fix the token rotation, Merit I empty time synchronous.
+ 355.69- 365.10 shown= 365.68 mic    you ta    c=0.64 kili language_doubt | fine அவர் அதான் புடிச்ச ஒரு access.
+ 366.57- 385.16 shown= 386.30 mic    you ta    c=0.88 kili  | camera என் friend அப்போ நாங்க இங்க இருந்த march time-ல அவருக்கு இந்த ஏழ march time-ல அப்படிங்கிறதா. camera fix பண்ணிட்டேன். காலு தான் shift ஆறு மணிக்கு ஆறு மணிக்கு friend அதுக்கு நான் ஆறு மணிக்கு வரலாம். நாலு மணிக்கு அஞ்சு மணிக்கு எல்லாம் age-ல ready ஆயிட்டு சாப்பிடலாம் வரணும்.
+ 385.48- 395.28 shown= 388.45 mic    you ta    c=0.65 kili language_doubt | அத நீங்க சொன்ன தூங்கிறாரு. அவரு என்ட்ட சொல்றான் அவன் தூங்க வேண்டாம். ஆமா உனக்கு அவருக்கு எப்படி தெரியும்?
+ 398.64- 409.04 shown= 409.75 mic    you ta    c=0.67 kili language_doubt | அப்படி நான் சொல்றேன். அப்போ நான் எப்படி பேசல. கொஞ்சம் எது குட்டி பாக்கலாம் நானே இப்ப எது shift அப்புறம் நாலு மணிக்கு அப்புறம் தான் பண்ணணும்.
+ 409.93- 420.55 shown= 421.28 mic    you ta    c=0.76 kili  | அதுக்கு அம்மா வந்துட்டு அவன் தூங்குறான். shift ஆயிடுச்சு நான் change பண்றேன். நீங்க ரெண்டு மணிக்கு தான் வந்து அவன் அவன் friend இது.
+ 420.87- 436.33 shown= 437.36 mic    you ta    c=0.67 kili language_doubt | ஆஹ் ஆறு மணிக்கு இது பண்ணலாம். எப்போ nine to four வாட்டம் நீ sweet நான்தி மாரி வந்து சேர்க்கிட்டு இருக்கேன். morning nine to four nine to four நல்லா இருக்கும்.
+ 437.07- 445.39 shown= 446.02 mic    you ta    c=0.62 kili language_doubt | ஆமா bro night eight nine hours cut பண்ணாங்க. அதுக்கு முன்னாடி தெரியாது ஆண்டுவருக்கு போட்டு என்ன plan வச்சா சவன் நாட்டு இருக்கணும்.
+ 445.71- 452.94 shown= 453.57 mic    you ta    c=0.56 kili language_doubt | visual-ஆ close பண்ணணும். ஆஹ் ஆமா, அவங்க பெண் வச்சு sound நாங்கல நான் nine வந்து six அடிக்கணுங்க வேண்டாம். அப்ப ஒரு இந்த time-ல.
+ 453.36- 476.24 shown= 477.25 mic    you ta    c=0.78 kili  | அப்போ one hour before வாங்க போயிருந்தா. ஆமா நான் ஆறு மணிக்கு நாக்க வாங்கிட்டு வந்தேன். இப்ப இப்போ சொல்ற பொறுத்த வரைக்கும் எவ்வளவு ஒரு மணி நேரம் வாங்கிட்டேன். ஆஹ் ஆறு மணிக்கு இந்த bus ஏறுனானா ஏழு வாரத்துக்கு போய் இறங்க சொல்லிகிறாரு. அப்படியே ஒரு bus இருந்தோம். அது ஏறுனானா எப்படிங்க வீட்டுக்கு போயிடுவான். அது ஏழு வார்த்தை bus-அ miss பண்ணலாம். நீங்க எட்டேக வந்துருச்சு. அது ஏற்பா எட்டு மணி ஏட்டே நாங்க bus-தான் bus மாறுமாடி பார்த்து.
+ 476.24- 491.41 shown= 492.61 mic    you ta    c=0.70 kili language_doubt | வேற இல்ல அது போய் எப்படி இங்க விட்டுட்டேன். அப்போ shift போடுறதுக்கு மாத்த வணக்குனா shift போடலன்னா இப்ப ஒரு நாங்க தான் போனாலே எனக்கு time இப்ப nine to six-தான் இருக்கு நான் எங்க போயிரும் போது.
+ 491.86- 500.04 shown= 493.92 mic    you ta    c=0.67 kili language_doubt | ஓடி பிடிக்குமாடிக்க போயிட்டு அது எல்லாம் தலையா வீட்டு இருக்கு. போய் வரவேறான் கேளுங்க மாட்டேன்.
+ 535.50- 538.86 shown= 539.35 mic    you ta    c=0.64 kili language_doubt | என்ன கேக்குறாரு? இப்ப இவரு entity-ன்னு சொல்றாங்க.
+ 583.63- 588.27 shown= 588.83 mic    you ta    c=0.79 kili  | bro இப்ப இவரு வந்து நம்ம CRM-ல கேக்குறாரு, இல்ல client-க்கு CRM-ல இருந்து இது கேக்குறாரு.
+ 590.57- 595.69 shown= 592.86 mic    you ta    c=0.81 kili  | கேட்டுருங்க உம் அப்படித்தான் கேட்டுரும் bro
+ 604.46- 615.95 shown= 616.79 mic    you ta    c=0.73 kili  | எங்கஞ்ச ஒரு demo ஏதாவது கொடுத்திருக்காரு. உம் அவன் செய்தாலே தேதி கேட்டுக்கிறானா என்றீங்க. ஆஹ் ஒரு பேரு அண்ணா தான் காண போயிட்டு வரோம் may be.
+ 622.76- 627.05 shown= 627.62 mic    you ta    c=0.65 kili language_doubt | first இறந்தேன்னு பொருள் அதுதான் பண்றலாமா இருக்கு.
+ 632.56- 642.82 shown= 635.74 mic    you ta    c=0.74 kili  | நீங்க சொல்ற மாதிரி demo கொடுத்திருக்கேன்.ட்டா உண்டு சொல்லியிருப்பாங்க, ரசிகர் அன்புக்கு ம நேரம் restart எதுக்கு ம நேரம் அப்படின்னு சொல்லிருப்பாங்க. CRM-க்கு வேலை நடக்கும்போது restart பண்ணான்னு சொல்லிட்டு.
+ 643.28- 651.44 shown= 652.07 mic    you ta    c=0.79 kili  | suppose இந்தவரம் inform பண்ணு வரல. correct-ஆ ஏதாவது check பண்ணி bro இருக்கா? நான் வேண்டாம். check பண்ணி last time demo கொடுங்க சொன்னாரு bro.
+ 651.92- 660.30 shown= 660.93 mic    you ta    c=0.75 kili  | சொன்னதா நீங்க எனக்கு சொல்ல ஆஹ் அதாவது அப்புறம் போறது அப்புறம் ரெண்டு மூணு இருந்துச்சு. சொன்னாரா எனக்கு சொன்னாதா?
+ 663.88- 671.75 shown= 666.26 mic    you en    c=0.68 kili language_doubt | அம்பதாவது subjectly electronic with open and closing price on
+ 672.07- 680.84 shown= 681.42 mic    you en    c=0.93 kili  | I need to have the price to create some models for marketing upload.
+ 715.18- 736.52 shown= 737.33 mic    you en    c=0.86 kili  | priority தான் priority தான் தரையின் இருபத்தாரான் my சொல்லிட்டு ஒரு priority-ன்னு சொல்லிட்டு அது எடுக்கதுக்குன்னு எனக்கு தவி கீழ. How many stop signs does it take to stop the bullet? I'm going to shoot these stop signs with higher and higher caliber bullets all the way up to 50 cal and see how many it takes to stop each round. Good luck, Fred. Start out to 22.
+ 737.29- 744.97 shown= 745.58 mic    you en    c=0.76 kili  | Go all these right here, withdrew the first one, bounce off the second, and land these right here. Press still okay. Except, nine miles.
+ 746.80- 754.67 shown= 755.31 mic    you en    c=0.88 kili  | Got the bullet innered right here, made it through seven stop signs, bounced off to number eight, and my handed right here. Next out, 45 ACP.
+ 755.76- 764.11 shown= 765.08 mic    you en    c=0.89 kili  | by the 45 acp entered right here and it also made it through seven stop signs and bounced off the brain open up to the revolver generating the 44 backman
+ 765.84- 785.84 shown= 786.80 mic    you en    c=0.94 kili  | All right, the bullet entered right here and it made it clean stop signs, bounced off number 11, and then landed right here. Moving up to the Desert Eagle, shooting around a 50 AE. Alright, the bullet entered right here and it made it clean through 11 stop signs and bounced off number 12. That's fine. Moving up to the AR, shooting around a 20,203.
+ 786.28- 794.47 shown= 795.13 mic    you en    c=0.86 kili  | Got the bullet entered right here and it made it through 12 stop signs and found stop number 13. Going out for the 12 catch slog.
+ 799.15- 806.93 shown= 807.81 mic    you en    c=0.95 kili  | Look at the size of that entry there. The number one, clean through, 10 stop signs. Moving up to the gold scar, shooting around a 308.
+ 808.30- 816.81 shown= 817.70 mic    you en    c=0.78 kili  | We'll enter it right here. And it made it clean through 17 stops when it's been landed. Pressure. Press still okay. Shooting it up to the 30 out six.
+ 817.64- 826.92 shown= 827.61 mic    you en    c=0.72 kili  | We'll hit it right here and it is 18 stops on it. Now stop. Bust up, but I got the 50 cal. Hang on, Fred.
+ 828.88- 836.88 shown= 837.52 mic    you en    c=0.85 kili  | $50 right here and it made it clean through 28 stop signs cleared off the took off the best standard
+ 837.55- 850.29 shown= 850.96 mic    you ta    c=0.75 kili  | how many stops night சொல்லுங்க. ஜாடே நீ சாதான்னு ஜாதி இல்லையா? நீ ஜாத இல்லையா? அண்ணா எப்படி எப்போ?
+ 862.60- 869.32 shown= 870.23 mic    you en    c=0.94 kili  | Deck any good? Let's find out. The revenge deck is the newest epic for the Dragon Duke in the Awesome Metal Event. It allows the Dragon
+ 870.51- 898.51 shown= 900.55 mic    you en    c=0.97 kili  | that attacks him. These counters not only look amazing, but they heal him and do damage each time. Now there are a few moves to this. First off, the Dragon Duke only counters when he's hit, so he's better off against faster-firing defenses. The max counter rate is 0.8 seconds, even if the Dragon Duke is taking consistent fire. The counters will be activated at a really long range, even for things like the eagle artillery. Defending troops and heroes will also be counted, and there is no limit to the amount of defenses that troops.
+ 898.51- 926.51 shown= 928.43 mic    you en    c=0.95 kili  | That can be countered at any given point. The last rule here is the strongest in my opinion. An ice block spell essentially allow your Dragon Duke to completely wipe out each. Even when he's not close to them, each revenge counter can come up to 225 damage at max level. And at the 0.8 second fire range, that's 275 damage per second. Two counters is almost the same VPS as a max level champion, and three gets us to the same DPS of a max level queen.
+ 926.51- 954.51 shown= 955.60 mic    you en    c=0.97 kili  | even better though this equipment gets a ton of its damage and playing it right at level one and given how rare wars are in the game right now and how hard it is to catch up with the game given the hero journey is kind of broken i think this is a super strong point not to mention that the dragon do already has so many good common equipment thus the revenge deck looks like it's gonna be a powerhouse on release that's the only answer to the question is the new revenge deck any good let's find out the revenge deck is the newest method for the
+ 954.51- 982.51 shown= 984.65 mic    you en    c=0.98 kili  | Dragon Duke in the awesome metal event. It allows the Dragon Duke to counter anything that attacks him. These counters not only look amazing, but they heal him and do damage each time. Now there are a few rules to this. First off, the Dragon Duke only counters when he's hit, so he's better off against faster-firing defenses. The max counter range is 0.8 seconds, even if the Dragon Duke is taking consistent fire. The counters will be activated at a really long range, even for things like the Eagle Artillery. Defending troops and heroes.
+ 982.51- 994.03 shown= 994.82 mic    you en    c=0.95 kili  | will also be countered, and there is no limit to the amount of defenses and troops that can be countered at any given The last rule here is the strongest in my opinion. An ice block spell can eventually allow your dragon to
+ 994.76- 995.72 shown= 996.12 mic    you en    c=0.78 kili  | wipe out.
+ 997.39-1,025.39 shown=1,026.63 mic    you en    c=0.96 kili  | Each revenge counter can move up to 245 damage at max level. And at the 0.8 second fire range, that's 275 damage per second. two counters is almost the same DPS as a max level champion and three gets us to the same DPS of a max level queen. It gets even better though. This equipment gets a ton of its damage and healing right at level one. And given how rare fours are in the game right now, and how hard it is to catch up in the game, given the hero journey is kind of.
+1,025.39-1,040.30 shown=1,041.22 mic    you en    c=0.93 kili  | of broken. I think this is a super strong point. That's mentioned that the Dragon Doom already has so many good common equipment. Thus the revenge deck looks like it's gonna be a powerhouse on relief.
+1,096.68-1,108.33 shown=1,109.16 mic    you en    c=0.96 kili  | How many giant gummy bears does it take to stop the bones? I'm gonna shoot these massive gummy bears with higher and higher caliber bullets all the way up to a 50 cal and see how many it takes to stop each round. Good luck Reg. Start out with the 22.
+1,108.97-1,114.22 shown=1,114.78 mic    you en    c=0.85 kili  | We'll come in right here. Can we clean through number one and stop right here at number two? Next up, nine bow.
+1,116.43-1,123.82 shown=1,124.45 mic    you en    c=0.90 kili  | But the bullet came in right here and went through one, two bears, and stopped right here with his three. Next up, 45 ACP.
+1,125.96-1,133.71 shown=1,134.64 mic    you en    c=0.84 kili  | The bullet went in right here and it stopped inside number three. Fred's okay. Moving up to the revolver. Shooting around the four quarterback.
+1,135.44-1,143.60 shown=1,144.37 mic    you en    c=0.85 kili  | Here's our entry right here. In the blow with four gummy bears and stopped right here at number five. With it up to the Desert Eagle, shooting out a 50 AE.
+1,143.92-1,155.76 shown=1,156.54 mic    you en    c=0.87 kili  | Oh man! The SD glitter right here and it made it clean for five gummy shooters. Stop right here. Moving up to the shotgun slugs. This is what life's all about. Here we go.
+1,156.14-1,159.53 shown=1,160.00 mic    you en    c=0.81 kili  | Whoa! Let's go! Oh! Run!
+1,163.88-1,172.65 shown=1,173.76 mic    you en    c=0.89 kili  | When the slug goes clean through one gummy bear, it stops right currently caught side of the sector. Press five. Wim it up in the AK-forty seven and shoot around at 762 by 39.
+1,173.52-1,182.93 shown=1,181.94 mic    you en    c=0.68 kili language_doubt | Oh yeah, Zach. But you look at one to the fummy bear and stop right near the over. Moving up to the gold scar. Cheer out at three oh eight. All right.
+1,183.24-1,191.92 shown=1,192.77 mic    you en    c=0.89 kili  | Ride the three oh eight made it complete through four dummy bears. It stopped right here. Right still five. So nothing 30 out six.
+1,192.75-1,196.72 shown=1,197.26 mic    you en    c=0.89 kili  | Like the bullet goes through five young bears and stops right here
+1,209.93-1,215.02 shown=1,215.54 mic    you en    c=0.85 kili  | Nine gummy bears in barely Mrs. Fred.
+1,197.54-1,220.52 shown=1,222.13 system S2  ta    c=0.89 kili  | பேரு புடிக்கும் தானே. தாத்தா உங்க கொள்ளு பேர கியான் இத என்ன பேரு தொண்டையில கெச்ச்கிச்ச விக்ஸ் மாத்தர சாப்பிடுங்க. கிச்ச்கிச்ச போக்குங்க வேற வீடு மல்லெல்லாம் என்ன வாதிரியே இருக்கு. விக்ஸ் கிச்ச்கிச்ச போக்கும் பேச்சு முழுமையாகும். A deep point and a deep square leg.
+1,220.52-1,223.88 shown=1,224.41 system S3  en    c=0.80 kili  | of a left-arm seema
+1,216.40-1,227.76 shown=1,228.69 mic    you en    c=0.86 kili  | How many giant gummy bears does it take to stop evolved? I'm gonna shoot these massive gummy bears with higher and higher calories, flow all the way up from 15 cal and see how many it takes to stop each round. Good luck, bud. Start out with the spinner.
+1,226.56-1,235.62 shown=1,231.12 system S3  en    c=0.85 kili  | Typical of the way that RCB played last year they were quick, particularly Fav Duplicity.
+1,228.94-1,233.84 shown=1,234.42 mic    you en    c=0.83 kili  | bullet camion right here and we clean through number one and stop right here number two next up nago
+1,236.10-1,240.71 shown=1,241.31 system S3  en    c=0.98 kili  | who averaged over 150 in the power play last year with the bat.
+1,236.27-1,243.28 shown=1,244.18 mic    you en    c=0.97 kili  | But the bullet came in right here and it went through one, two bears, and stopped right here in the outside of number three. Next up, 45 ACP.
+1,243.46-1,248.93 shown=1,249.67 system S3  en    c=0.91 kili  | Looks a good touch. It's a good evening to Brian Lara and Sanjay Mandraka.
+1,245.74-1,252.78 shown=1,253.52 mic    you en    c=0.85 kili  | But the bullet went in right here and it stopped inside number three. Right, okay. Moving up to the revolver, shooting around up 44 back.
+1,254.92-1,262.86 shown=1,263.66 mic    you en    c=0.84 kili  | Here's our entry right here. Get a bullet with four gummy bears and stop right here at number five. Moving up to the Desert Angels, shooting out of 50 AE.
+1,259.71-1,275.94 shown=1,277.71 system S5  en    c=0.89 kili  | Does looking good touch, Brian, doesn't he? Looks an amazing touch Fabuplisi. It's been a true RCB performance in the first four of us. Two left in the power play. You don't know where they're going to get to, but it's been awesome. Totally catching the yellow army.
+1,263.63-1,279.34 shown=1,280.21 mic    you en    c=0.90 kili  | Stop right here. Boomed up to the shotgun slug. This is what life's all about. Here we go. Whoa!
+1,276.26-1,283.97 shown=1,281.58 system S3  en    c=0.82 kili  | Out to the point, taken, it is taken. Rachin Rabindra.
+1,284.61-1,291.43 shown=1,292.13 system S3  en    c=0.87 kili  | Takes a good total in catch and the yellow army are out of their seats.
+1,283.63-1,294.38 shown=1,295.29 mic    you en    c=0.83 kili  | As the slug goes complete through one gummy bear, stops right here on the outside of the second press button. Moving up to the AK 27 shooter 762 five thirty nine shooter on a 308. All right.
+1,295.76-1,296.79 shown=1,297.18 mic    you en    c=0.85 kili  | What?
+1,292.77-1,317.61 shown=1,318.84 system S6  en    c=0.94 kili  | Slight drop in pace and that is really his main weapon, isn't it? That's how he made a name for himself. Fizz when he bursts onto the international scene, the subtle change in pace. Not massive. This was 130. Started off with 136, 139. Couldn't get the pace. Well, the name is Robindra. Looks a bit like Jade as well, and that fielding display was exactly.
+1,317.60-1,327.23 shown=1,328.06 system S6  en    c=0.82 kili  | like rubbing the daddy what a wicket this for csk far two plays to go for 35 rcb 41 for one
+1,328.61-1,333.73 shown=1,334.42 system S3  en    c=0.92 kili  | Good, very good from the Fizz. Nice angle, nice bounce and carry.
+1,335.17-1,356.87 shown=1,358.12 system S5  en    c=0.93 kili  | That's exactly what CSK needed in the latter part of this power play. They pick up a wicket, try to slow the scoring rate down. They got the right wicket fast duplicity with a brilliant form. Caught in a deep. Brilliant catch there by Rachin. That's what they need. Just about eight balls or so left in the power play. They can just pull things back.
+1,357.18-1,360.26 shown=1,360.75 system S7  en    c=0.90 kili  | Be brilliant.
+1,366.02-1,368.71 shown=1,369.21 system S6  en    c=0.97 kili  | Good bowling change as well from the new captain.
+1,369.57-1,382.98 shown=1,384.00 system S6  en    c=0.94 kili  | And it was entirely his doing because I saw him after the last over. He had asked Fizz to start warming up. He had made up his mind that Ustafizur had to come and start bowling from the old, what he called the Wallaja end.
+1,383.52-1,393.80 shown=1,386.77 system S6  en    c=0.93 kili  | And the ball has delivered. And after that slow, slightly slower delivery 130, the next one, first ball to the new batter with 138.
+1,402.69-1,406.92 shown=1,407.53 system S3  en    c=0.77 kili  | Nice, he has a nice, two in the over for the Fez.
+1,407.84-1,413.63 shown=1,414.25 system S3  en    c=0.96 kili  | Very very good channel almost a test line and length
+1,413.96-1,423.14 shown=1,420.62 system S5  en    c=0.87 kili  | That's the reason that he's brought on to get wickets. Pitch up too fast. Not Patior. Just angle the ball across.

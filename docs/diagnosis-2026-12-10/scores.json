@@ -1,0 +1,279 @@
+﻿[
+ {
+  "track": "01_English_IT_Sprint_Meeting",
+  "lang": "en",
+  "note": "full track",
+  "live_lines": 16,
+  "live_wer": 0.22448979591836735,
+  "live_cer": 0.15598650927487354,
+  "live_sub_del_ins": [
+   18,
+   33,
+   4
+  ],
+  "ref_words": 245,
+  "direct_wer": 0.24081632653061225,
+  "direct_cer": 0.17284991568296795,
+  "direct_sub_del_ins": [
+   23,
+   32,
+   4
+  ],
+  "direct_lines": 15,
+  "direct_speakers": [
+   "others"
+  ],
+  "live_speakers": [
+   "S1"
+  ],
+  "live_langs": {
+   "en": 16
+  },
+  "language_doubt_lines": 0,
+  "latency_med": 0.6500000000000057,
+  "latency_max": 0.7699999999999996,
+  "live_text": "Good morning, everyone. Shall we start the sprint review? Morning. I have the deployment update first. The staging release was completed yesterday at 6.45 p.m. Did the database migration finish successfully? Yes. Post the ResQL migration completed, and we verified the row counts against the previous database. What about Riddy's? We had a cache invalidation issue in the last bill. The Kashow expires after 15 minutes, and the refreshed dog runs every 5 minutes. I want to a Luggenberg. are receiving error for 1 after reproduced it yesterday. Was not being rotated when the access token expired. Can we include the fix in version 1.3 point two? Yes, provided the regression tests pass. I will run the tests. meeting. Please also check the MT5 account synchronization. The live server. The CRM are showing different account counts. I will compare the manager API response with the records stored in the database. We should not rely on cached sessions. release. Provided quality assurance signs off by Wednesday afternoon. If we find a critical issue, we will move the release. Okay, action items. verify MT5 synchronization, and share the test report before 4 pm. I will take the database, and read his text. Please assign the API issue to me as well. review progress tomorrow morning. Thanks, everyone.",
+  "direct_text": "Good morning, everyone. Shall we start the sprint review? Morning. I have the deployment update first. The staging release was completed yesterday at 6.45 p.m. Did the database migration finish successfully? Yes. Post-The ResQL migration comp and we verified the row counts against the previous database. What about Riddis? Had a cache invalidation issue in the last bill. That is fixed. The cash now expires after 15 minutes, and the refresh job runs every 5 minutes. I want to discuss the Luggenburg. are receiving error 401 after the session. it yesterday. Refresh token was not being rotated when the access token expired. Version 1.1 I did the regression tests pass. I will run the test suite after this meeting. Please also check the MT5 account synchronically. The live server and the CRM are showing different account car. I will compare the manager API response with the records stored in the database. We should not rely on cast sessions. What is the target day? In release? Thursday, provided quality assurance signs off by Wednesday afternoon, if we find a critical issue. Okay. Action items. MT5 synchronization, and share the test report with I will take the database, and read his text. Please assign the API issue to me as well. Then, let's review progress tomorrow more.",
+  "terms_live": {
+   "postgresql": false,
+   "redis": false,
+   "mt5": true,
+   "crm": true,
+   "api": true,
+   "refresh token": false,
+   "401": false,
+   "1.3.2": false,
+   "6:45": false,
+   "6.45": true,
+   "15 minutes": true,
+   "5 minutes": true,
+   "4 pm": true,
+   "regression": true,
+   "cache": true,
+   "login bug": false,
+   "staging": true,
+   "token rotation": false,
+   "synchroni": true
+  },
+  "terms_direct": {
+   "postgresql": false,
+   "redis": false,
+   "mt5": true,
+   "crm": true,
+   "api": true,
+   "refresh token": true,
+   "401": true,
+   "1.3.2": false,
+   "6:45": false,
+   "6.45": true,
+   "15 minutes": true,
+   "5 minutes": true,
+   "4 pm": false,
+   "regression": true,
+   "cache": true,
+   "login bug": false,
+   "staging": true,
+   "token rotation": false,
+   "synchroni": true
+  }
+ },
+ {
+  "track": "02_Tamil_IT_Team_Meeting",
+  "lang": "ta",
+  "note": "full track",
+  "live_lines": 9,
+  "live_wer": 0.8387096774193549,
+  "live_cer": 0.7098360655737705,
+  "live_sub_del_ins": [
+   71,
+   163,
+   0
+  ],
+  "ref_words": 279,
+  "direct_wer": 0.8064516129032258,
+  "direct_cer": 0.6721311475409836,
+  "direct_sub_del_ins": [
+   99,
+   124,
+   2
+  ],
+  "direct_lines": 11,
+  "direct_speakers": [
+   "others"
+  ],
+  "live_speakers": [
+   "S1"
+  ],
+  "live_langs": {
+   "en": 8,
+   "ta": 1
+  },
+  "language_doubt_lines": 8,
+  "latency_med": 0.7600000000000193,
+  "latency_max": 0.8700000000000045,
+  "live_text": "Vanakham. Ilarimvan, Ingarah, Ingaya Project Status Meeting Arambikalam. நேற்று நம்ம testing முடிந்தது. ஆனால் login page-ல இந்த ஒரு சின்ன issue இருக்கு Under issue in the browser La Faridia Rome Lamatum Farida, Illosa La Yum Faridah Chrome Mutum Edgeirundser Lyum Varagi. Cash clear panni Alcila Suriagi. Sorry, I put in our browser kashmutum Karanamila. I can log you. Now in Rimadiatik log analyze on the update project even Database Back up Nate Vira Visariaga Editta AM. Backup file create Ayruku. Restore test மட்டுமின்unseyavili. Restore testume say unbackup editadin port. Restore Agu Dani verify panamin. Sorry, under Test Mudinda Ghum Report Sherpa.",
+  "direct_text": "Vanakham. El Aram Vandutingala. In Aya Project Status Meeting Arambikalam. நேற்று நம்ம testing முடிந்தது. ஆனால் login page-ல இன்னும் முருட்டீன issue இருக்கு Under issue in the browser La Farudihadu. Chrome La Matum Farida, Illser La Yum Faridah. Chrome Matum Edgeirundarigi. Cash clear and the Alcilae Rumsariagi. Sorry, I put in our browser kashmutum Karagamili. I can log you check panga. Now in Remediatik log analyze பண்ணி update project in Database Backup net revisariyaga edit ஆச்சா. AM. Create Aruக்கு. Restore test மட்டுமின்றும் sayavilai. Restore test you. Back up Editagumatin, Ordu. Toragudan verify panangum. Sorry. Under test Mudindadum Report Share Pan Mugiven. Very dava depending task Irika. Client portal the withdrawal status update Agatong delay Agadu. Again Check Punga Lam. Sorry, under task I now need it to keep in. I like the meaning review panda."
+ },
+ {
+  "track": "03_Tamil_English_CodeSwitch_Meeting",
+  "lang": "ta",
+  "note": "live: only the first sentence was played",
+  "live_lines": 1,
+  "live_wer": 0.7894736842105263,
+  "live_cer": 0.48148148148148145,
+  "live_sub_del_ins": [
+   7,
+   8,
+   0
+  ],
+  "ref_words": 19,
+  "direct_wer": 0.48295454545454547,
+  "direct_cer": 0.2512315270935961,
+  "direct_sub_del_ins": [
+   46,
+   39,
+   0
+  ],
+  "direct_lines": 9,
+  "direct_speakers": [
+   "others"
+  ],
+  "live_speakers": [
+   "S1"
+  ],
+  "live_langs": {
+   "en": 1
+  },
+  "language_doubt_lines": 0,
+  "latency_med": 0.6500000000000057,
+  "latency_max": 0.6500000000000057,
+  "live_text": "In IKU Number Sprint Review Meeting the Mudali deployment Status Park",
+  "direct_text": "In ICKUMA Sprint Review Meeting Lamalil deployment Status Park Alarm. The staging deployment was completed yesterday evening. RR production server-க்கு deploy pan withக்கு முன் ஆதி security check முடிக்கணும். We also need to verify the API authentication and refresh token flow. Need to test Pangpol to see the users-க்கு login timeout van that. The issue happened after the access token expired. Under Nirout deal refresh token Sariaga update Agulandini like Kivin. Let's check the buckend logs, and reproduce the problem before changing the code. logs edited. In the database query I verify Punjab. Please share the test results in the project channel before 3.300 p.m. Ella test you pass ஆக Thursday release program. If a critical bug remains, we should postpone the release, and inform the client."
+ },
+ {
+  "track": "04_English_Overlapping_Speakers_MIX",
+  "lang": "en",
+  "note": "both speakers (A + B)",
+  "live_lines": 1,
+  "live_wer": 0.5625,
+  "live_cer": 0.5131578947368421,
+  "live_sub_del_ins": [
+   1,
+   26,
+   0
+  ],
+  "ref_words": 48,
+  "direct_wer": 0.6041666666666666,
+  "direct_cer": 0.5394736842105263,
+  "direct_sub_del_ins": [
+   15,
+   14,
+   0
+  ],
+  "direct_lines": 1,
+  "direct_speakers": [
+   "others"
+  ],
+  "live_speakers": [
+   "S1"
+  ],
+  "live_langs": {
+   "en": 1
+  },
+  "language_doubt_lines": 0,
+  "latency_med": null,
+  "latency_max": null,
+  "live_text": "We can proceed with the production release after the final SIC. The database backup, been verified, and the deployment package is ready.",
+  "direct_text": "We can proceed with the production release of the type of 5 years reviewer still and the database I found has been here refreshed under the deployment and easier to retest the login flow."
+ },
+ {
+  "track": "05_English_Meeting_Low_Background_Noise",
+  "lang": "en",
+  "note": "full track",
+  "live_lines": 14,
+  "live_wer": 0.3183673469387755,
+  "live_cer": 0.23018549747048903,
+  "live_sub_del_ins": [
+   29,
+   45,
+   4
+  ],
+  "ref_words": 245,
+  "direct_wer": 0.12244897959183673,
+  "direct_cer": 0.045531197301854974,
+  "direct_sub_del_ins": [
+   23,
+   0,
+   7
+  ],
+  "direct_lines": 17,
+  "direct_speakers": [
+   "others"
+  ],
+  "live_speakers": [
+   "S1"
+  ],
+  "live_langs": {
+   "en": 14
+  },
+  "language_doubt_lines": 1,
+  "latency_med": 0.6899999999999977,
+  "latency_max": 0.8199999999999932,
+  "live_text": "Good morning, we start the sprint renew. the deployment update for staging release was completed yesterday at 6.45 p.m Did the MetaMase migration finish successfully? Yes. First the SQL migration completed, and we verified the row counts against the previous database. What about Riddie? We had a cash invalidation issue in the last bill. Nothing fixed. The cash now expires after 15 minutes, and the refresh job runs every 5 minutes. I want to discuss the luggage. not receiving error for near-one after. produced it yesterday the refresh token was not being rotated when the access token expired can we include the fix in version 1 point Why did the regression tests pass? We'll run the test suite after this meeting. Please also check the MT Time account synchronization. The LIME server and the CRM are showing different account counts. I will compare the manager API response with the records stored in the database. We should not rely on cached sessions. What is the target date for the production release? Thursday, provided quality assurance signs off by Wednesday afternoon. If we find a critical issue, we will move the release. Okay, action items, fix the token rotation, Merit I empty time synchronous.",
+  "direct_text": "Good morning, everyone. Shall we start the sprint renew? Morning. I had the deployment update first. The staging release was completed yesterday at 6.45 p.m. Did the Vatabase migration finish successfully? Yes, post-GARSQL migration completed, and we verified the row counts against the previous database. What about Widdy? We had a cash invalidation issue in the last meal. That is fixed. The cash now expires after 15 minutes, and the refreshed job runs every 5 minutes. I want to discuss the logging bug. Some users are receiving a report 1 after the session expires. We reproduced it yesterday. The refresh token was not being rotated when the access token expired. Can we include the fix in version 1.3 point two? Yes, provided the regression tests pass, I will run the test suite after this meeting. Please also check the MTT time account synchronization. The LIME server and the CRM are showing different account counts. I will compare the manager API response with the records stored in the database. We should not rely on cached sessions. What is the target date for the production release? Thursday, provided quality assurance signs off by Wednesday afternoon. If we find a critical issue, we will move the release. Okay. Action items. Fix the token rotation, Merit IMT time synchronization, and share the test report before four p.m. I will take the database and give in checks. Please assign the API issue to me as well. Done. Let's renew progress tomorrow morning. Thanks, everyone.",
+  "terms_live": {
+   "postgresql": false,
+   "redis": false,
+   "mt5": false,
+   "crm": true,
+   "api": true,
+   "refresh token": true,
+   "401": false,
+   "1.3.2": false,
+   "6:45": false,
+   "6.45": true,
+   "15 minutes": true,
+   "5 minutes": true,
+   "4 pm": false,
+   "regression": true,
+   "cache": true,
+   "login bug": false,
+   "staging": true,
+   "token rotation": true,
+   "synchroni": true
+  },
+  "terms_direct": {
+   "postgresql": false,
+   "redis": false,
+   "mt5": false,
+   "crm": true,
+   "api": true,
+   "refresh token": true,
+   "401": false,
+   "1.3.2": false,
+   "6:45": false,
+   "6.45": true,
+   "15 minutes": true,
+   "5 minutes": true,
+   "4 pm": false,
+   "regression": true,
+   "cache": true,
+   "login bug": false,
+   "staging": true,
+   "token rotation": true,
+   "synchroni": true
+  }
+ },
+ {
+  "track": "04A_Speaker_A_Clean_Stem",
+  "direct_wer": 0.0,
+  "direct_cer": 0.0,
+  "direct_text": "We can proceed with the production release after the final security check. The database backup has been verified, and the deployment package is ready."
+ },
+ {
+  "track": "04B_Speaker_B_Clean_Stem",
+  "direct_wer": 0.0,
+  "direct_cer": 0.0,
+  "direct_text": "The API authentication issue is still pending. I found an expired refresh token in the logs, and we need to retest the login flow."
+ }
+]
