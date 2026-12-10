@@ -3,6 +3,23 @@
 All accuracy numbers are from the benchmark in `benchmarks/` (public research recordings unless stated);
 real-meeting accuracy remains to be measured with your own recordings.
 
+## Unreleased (Phase 2: audio pipeline, approved P1–P5)
+
+* **P1 Device choice:** Settings › Audio sources › Microphone and "Meeting sound plays on" (default: Windows default).
+  A chosen device that is not connected falls back to the default with a warning. The Live tab shows the devices
+  in use with their native format.
+* **P2 Compare microphones:** all microphones record at the same time ("I speak" / "Someone near me speaks"); per mic
+  speech level, background, SNR, clipping, recognised text, and "you vs nearby" isolation in dB; recommends a mic
+  and can switch to it.
+* **P3 Dropped audio is no longer hidden:** Windows capture overflows are counted per source, warned once, saved with
+  the meeting (`source_stats.dropouts_*`); capture buffer 32 ms → 500 ms (reading stays in 32 ms blocks).
+  Measured on this PC: 0 dropouts with either buffer, idle and under full speech-model load.
+* **P4 Audio check report:** device names, native sample rate / channels, dropouts, fallback warnings, what was
+  recognised from each source; devices that send pure digital silence are reported as "no signal".
+* **P5 Processed audio:** with "Save meeting audio", also `<meeting>_<source>_processed.wav` (exactly what the
+  speech model received, after levelling / enhancement) and `<meeting>_processed_index.json` (offsets → meeting times).
+* 94 automated tests. Recognition unchanged (AMI stream 16.72%, Tamil stream 5.87%, identical to 1.3.1).
+
 ## 1.3.1 – stability release
 
 * **Wrong-language warning.** When 3 of the last 4 English/Tamil-model lines have low model confidence (average

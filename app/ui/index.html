@@ -178,7 +178,8 @@
       others often talk near your microphone: in tests it removed many of their words, but made recognition
       slightly worse in quiet or noisy rooms)</label>
     <label class="check"><input type="checkbox" name="save_audio"> Save meeting audio (for checking wrong words;
-      stays on this PC, in the recordings folder)</label>
+      stays on this PC, in the recordings folder: the raw sound of each source plus "_processed" = exactly what the
+      speech model received, with an index of times)</label>
     <div class="aibox">
       <div class="aistate"><b>Audio check</b></div>
       <div class="row"><select id="diagScenario">
@@ -190,6 +191,15 @@
         <option value="echo">Audio on loudspeakers (no headphones), I stay quiet</option>
       </select><button type="button" class="small" id="diagRun">Run 10 s check</button></div>
       <div id="diagOut" class="muted"></div>
+    </div>
+    <div class="aibox">
+      <div class="aistate"><b>Compare microphones</b></div>
+      <p class="muted">All microphones record at the same time. 1) Press "I speak" and read normally for 10 s.
+        2) Press "Someone near me speaks", stay quiet while a colleague (or a phone) talks about 1 m away.
+        The best microphone hears you loudly and the room quietly.</p>
+      <div class="row"><button type="button" class="small" id="cmpMe">1. I speak (10 s)</button>
+        <button type="button" class="small" id="cmpNear">2. Someone near me speaks (10 s)</button></div>
+      <div id="cmpOut" class="muted"></div>
     </div>
 
     <h3>Speakers 👥</h3>

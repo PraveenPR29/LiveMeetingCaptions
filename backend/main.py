@@ -188,10 +188,23 @@ def _system_devices():
     return devs
 
 
+def _diag_transcribe(audio, source):
+    """What the captions would say for this recording: the same speech model and settings, in <= 20 s pieces."""
+    if session.model_state != "ready":
+        return "(speech model still loading)"
+    texts = []
+    for i in range(0, len(audio), 20 * 16000):
+        piece = audio[i:i + 20 * 16000]
+        if len(piece) >= 8000 and (session.vad is None or session.vad.has_speech(piece)):
+            texts.append(session.recognize(piece, source=f"diag-{source}").get("text", ""))
+    return " ".join(t for t in texts if t) or "(no words recognised)"
+
+
 @app.post("/api/diagnostics/check")
 def diagnostics_check(body: dict | None = None):
-    """Record both sources for a few seconds (not during captions), save WAVs and report levels, noise,
-    clipping, speech, overlap and echo, with advice."""
+    """Record both sources for a few seconds (not during captions), save WAVs and report the devices used
+    (name, native format, dropouts), levels, noise, clipping, speech, overlap, echo, what was recognised from each
+    source, and advice."""
     import diagnostics
     if session.running:
         raise HTTPException(409, "Stop captions first")
@@ -199,7 +212,33 @@ def diagnostics_check(body: dict | None = None):
     seconds = max(3, min(30, int(body.get("seconds", 10))))
     from config import DATA_DIR
     return diagnostics.run_check(body.get("scenario", "both"), seconds, DATA_DIR / "diagnostics", session.vad,
-                                 _system_devices())
+                                 _system_devices(), _diag_transcribe)
+
+
+_MIC_COMPARE = {}
+
+
+@app.post("/api/diagnostics/compare-mics")
+def diagnostics_compare_mics(body: dict | None = None):
+    """Record every microphone at the same time. scenario 'me' (you speak) and 'nearby' (someone near you
+    speaks, you stay quiet): with both, each microphone's isolation = your voice level - nearby voice level."""
+    import diagnostics
+    if session.running:
+        raise HTTPException(409, "Stop captions first")
+    body = body or {}
+    scenario = "nearby" if body.get("scenario") == "nearby" else "me"
+    seconds = max(5, min(30, int(body.get("seconds", 10))))
+    res, errors = diagnostics.compare_mics(seconds, session.vad, _diag_transcribe if scenario == "me" else None)
+    _MIC_COMPARE[scenario] = res
+    out = {"scenario": scenario, "mics": res, "errors": errors}
+    if "me" in _MIC_COMPARE and "nearby" in _MIC_COMPARE:
+        iso, best = diagnostics.isolation(_MIC_COMPARE["me"], _MIC_COMPARE["nearby"])
+        out["isolation_db"], out["recommended"] = iso, best
+    elif scenario == "me":
+        ranked = sorted((n for n, m in res.items() if m.get("snr_db") is not None and not m.get("no_signal")),
+                        key=lambda n: -res[n]["snr_db"])
+        out["recommended"] = ranked[0] if ranked else None
+    return out
 
 
 @app.get("/api/my-voice")

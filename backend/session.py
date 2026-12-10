@@ -325,13 +325,16 @@ class Session:
         self._prepare_engine(s["language"])
         self._t0 = time.time()
         vad_factory = self.vad.stream if self.vad is not None else None
-        taps, self._writers = {}, []
-        if s.get("save_audio"):                           # opt-in: raw audio of each source, kept on this PC
+        taps, self._writers, self._proc = {}, [], {}
+        if s.get("save_audio"):                           # opt-in: audio of each source, kept on this PC
             rec_dir = DATA_DIR / "recordings"
             for src in sources:
-                w = WavWriter(rec_dir / f"{self.meeting['id']}_{src}.wav")
+                w = WavWriter(rec_dir / f"{self.meeting['id']}_{src}.wav")          # raw, continuous
                 self._writers.append(w)
                 taps[src] = [w.write]
+                p = WavWriter(rec_dir / f"{self.meeting['id']}_{src}_processed.wav")  # what the model received
+                self._writers.append(p)
+                self._proc[src] = {"writer": p, "pos": 0.0, "index": []}
             self.meeting["recordings"] = [w.path.name for w in self._writers]
         # chosen devices (Settings > Audio sources); '' = Windows default
         devices, errors = {"mic": s.get("mic_device") or None, "system": s.get("speaker_device") or None}, []
@@ -363,6 +366,10 @@ class Session:
         self.capture.stop()
         for w in getattr(self, "_writers", []):
             w.close()
+        if getattr(self, "_proc", None):                 # index: where each processed utterance is
+            idx = {src: p["index"] for src, p in self._proc.items()}
+            (DATA_DIR / "recordings" / f"{self.meeting['id']}_processed_index.json").write_text(
+                json.dumps(idx, indent=1), encoding="utf-8")
         if hasattr(self.capture, "devices"):           # final dropout counts per source, kept with the meeting
             self.meeting["devices"] = self.capture.devices()
             for src, d in self.meeting["devices"].items():
@@ -583,6 +590,7 @@ class Session:
             except Exception as e:
                 self._warn_once("enhance", f"Microphone enhancement unavailable: {e}")
         audio = self._level(audio)
+        self._save_processed(source, audio, t_start, t_end, flags)
         sid = self._speaker_for(source, audio)
         if source == "mic" and "voice_match" in flags:
             sid = "nearby" if flags.get("nearby") else "you"
@@ -929,6 +937,22 @@ class Session:
         if sim >= MY_VOICE_REJECT:
             return "uncertain", sim
         return "nearby", sim
+
+    def _save_processed(self, source, audio, t_start, t_end, flags):
+        """Recording on: append the exact audio given to the recogniser (levelled / enhanced) + an index entry
+        (offset in the processed file -> meeting time), followed by 0.3 s of silence."""
+        p = getattr(self, "_proc", {}).get(source)
+        if not p:
+            return
+        try:
+            p["writer"].write(audio)
+            p["writer"].write(np.zeros(int(0.3 * SAMPLE_RATE), np.float32))
+            p["index"].append({"offset_s": round(p["pos"], 2), "seconds": round(len(audio) / SAMPLE_RATE, 2),
+                               "meeting_t_start": round(t_start, 2), "meeting_t_end": round(t_end, 2),
+                               "enhanced": bool(flags.get("enhanced"))})
+            p["pos"] += len(audio) / SAMPLE_RATE + 0.3
+        except Exception as e:
+            self._warn_once("save_processed", f"Could not save processed audio: {e}")
 
     def _count(self, key):
         if self.meeting is not None:

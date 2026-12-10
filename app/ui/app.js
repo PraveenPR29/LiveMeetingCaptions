@@ -408,12 +408,43 @@ $('diagRun').onclick = async () => {
       (m.echo ? `<div><b>Echo</b>: ${m.echo.mic_hears_speakers ? 'the microphone hears the speakers' : 'none'} ` +
         `(score ${m.echo.score}, ${m.echo.delay_ms} ms)</div>` : '') +
       (m.overlap_pct !== undefined ? `<div><b>Both at once</b>: ${m.overlap_pct}% of the time</div>` : '') +
+      Object.entries(m.devices || {}).map(([s, d]) => `<div><b>${s === 'mic' ? 'Microphone device' : 'Meeting audio device'}</b>: ` +
+        `${esc(d.name)}${d.rate ? ` (${d.rate / 1000} kHz, ${d.channels} ch)` : ''} · audio lost: ${d.dropouts || 0}×</div>`).join('') +
+      Object.entries(m.recognised || {}).map(([s, t]) => `<div><b>Recognised (${s === 'mic' ? 'microphone' : 'meeting audio'})</b>: “${esc(t)}”</div>`).join('') +
       `<div>➜ ${m.advice.map(esc).join('<br>➜ ')}</div><div>Saved: ${esc(m.files.join(', '))}</div>` +
       (m.errors?.length ? `<div>⚠ ${esc(m.errors.join('; '))}</div>` : '');
   } catch (e) { out.textContent = 'Check failed: ' + e.message; }
   b.disabled = false;
 };
 refreshMyVoice();
+
+async function compareMics(scenario, btn) {
+  const out = $('cmpOut'), label = btn.textContent; btn.disabled = true;
+  btn.textContent = scenario === 'me' ? 'Recording… speak now' : 'Recording… stay quiet';
+  try {
+    const r = await post('/api/diagnostics/compare-mics', { scenario, seconds: 10 });
+    const iso = r.isolation_db || {};
+    out.innerHTML = `<table><tr><th>Microphone</th><th>speech</th><th>voice dBFS</th><th>background</th><th>SNR</th>` +
+      `<th>clip</th>${r.isolation_db ? '<th>you vs nearby</th>' : ''}${scenario === 'me' ? '<th>recognised</th>' : ''}</tr>` +
+      Object.entries(r.mics).map(([n, m]) => m.no_signal ? `<tr><td>${esc(n)}</td><td colspan="7">⚠ ${esc(m.no_signal)}</td></tr>` :
+        `<tr><td>${esc(n)}${m.windows_default ? ' (default)' : ''}${n === r.recommended ? ' ⭐' : ''}</td>` +
+        `<td>${m.speech_pct ?? '?'}%</td><td>${m.speech_level_dbfs ?? '-'}</td><td>${m.noise_floor_dbfs ?? '-'}</td>` +
+        `<td>${m.snr_db ?? '-'}</td><td>${m.clipping_pct}%</td>` +
+        (r.isolation_db ? `<td>${n in iso ? (iso[n] === null ? 'room not heard' : iso[n] + ' dB') : '-'}</td>` : '') +
+        (scenario === 'me' ? `<td>${esc(m.recognised || '')}</td>` : '') + '</tr>').join('') + '</table>' +
+      (r.recommended ? `<div>⭐ Recommended: <b>${esc(r.recommended)}</b> ` +
+        `<button type="button" class="small" id="cmpUse">Use this microphone</button></div>` : '') +
+      (r.isolation_db ? '' : scenario === 'me' ? '<div>Now press "2. Someone near me speaks" to measure room voices.</div>' : '') +
+      (r.errors?.length ? `<div>⚠ ${esc(r.errors.join('; '))}</div>` : '');
+    if (r.recommended) $('cmpUse').onclick = async () => {
+      S = await api('/api/settings', { method: 'PUT', body: JSON.stringify({ mic_device: r.recommended }) });
+      applySettings(); toast('Microphone set: ' + r.recommended, 3500);
+    };
+  } catch (e) { out.textContent = 'Comparison failed: ' + e.message; }
+  btn.disabled = false; btn.textContent = label;
+}
+$('cmpMe').onclick = () => compareMics('me', $('cmpMe'));
+$('cmpNear').onclick = () => compareMics('nearby', $('cmpNear'));
 
 // "Meeting languages" checkboxes <-> hidden settings field "languages" (comma separated, English first)
 const MEETING_LANGS = [['en', 'English'], ['ta', 'Tamil'], ['hi', 'Hindi'], ['te', 'Telugu'], ['kn', 'Kannada'],

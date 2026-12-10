@@ -166,8 +166,9 @@ def save_report(path, metrics):
     Path(path).write_text(json.dumps(metrics, indent=1), encoding="utf-8")
 
 
-def record_sources(seconds, sources=("mic", "system"), devices=None):
-    """Record the raw audio of each source at the same time (same capture code as captions). -> {source: array}"""
+def record_sources(seconds, sources=("mic", "system"), devices=None, info=None):
+    """Record the raw audio of each source at the same time (same capture code as captions). -> {source: array}.
+    info (dict, optional) receives per source: device name, native rate / channels, fallback warning, dropouts."""
     import audio_capture
     devices = devices or {}
     got = {s: [] for s in sources}
@@ -181,8 +182,81 @@ def record_sources(seconds, sources=("mic", "system"), devices=None):
         st.stop()
     for st in streams:
         st.join(timeout=3)
+    if info is not None:
+        for st in streams:
+            info[st.source] = dict(st.device_info, dropouts=st.dropouts)
     errors = [st.error for st in streams if st.error]
     return {s: (np.concatenate(v) if v else np.zeros(0, np.float32)) for s, v in got.items()}, errors
+
+
+def source_metrics(x, vad=None):
+    """Level / noise / clipping / speech metrics of one recording (used per source and per microphone)."""
+    r = blocks_rms(x)
+    m = {"seconds": round(len(x) / SR, 1), "peak_dbfs": round(_db(np.abs(x).max()) if len(x) else -120.0, 1),
+         "clipping_pct": round(100 * float(np.mean(np.abs(x) >= 0.99)) if len(x) else 0.0, 3)}
+    if not len(x) or float(np.abs(x).max()) == 0.0:
+        # exact digital zeros: no real microphone is that quiet - the device delivered no signal
+        m["no_signal"] = "no signal: the device sent pure silence (muted, used by another app, or blocked in " \
+                         "Windows Settings > Privacy > Microphone)"
+        return m
+    if vad is not None and len(r):
+        sp = vad.probs(x)[: len(r)] >= 0.5
+        m["speech_pct"] = round(100 * float(sp.mean()), 1)
+        m["speech_level_dbfs"] = round(_db(np.sqrt(np.mean(r[sp] ** 2))), 1) if sp.any() else None
+        m["noise_floor_dbfs"] = round(_db(np.sqrt(np.mean(r[~sp] ** 2))), 1) if (~sp).any() else None
+        m["snr_db"] = round(m["speech_level_dbfs"] - m["noise_floor_dbfs"], 1) \
+            if m["speech_level_dbfs"] is not None and m["noise_floor_dbfs"] is not None else None
+    return m
+
+
+def compare_mics(seconds, vad=None, transcribe=None):
+    """Record ALL microphones at the same time (same moment, same room) -> metrics + recognised text per mic."""
+    import threading as _t
+    import soundcard as sc
+    import audio_fix  # noqa: F401
+    mics = sc.all_microphones()
+    data, errors = {}, []
+
+    def rec(m):
+        try:
+            with m.recorder(samplerate=SR, channels=1, blocksize=8000) as r:
+                data[m.name] = r.record(numframes=int(seconds * SR))[:, 0].astype(np.float32)
+        except Exception as e:
+            errors.append(f"{m.name}: {e}")
+    threads = [_t.Thread(target=rec, args=(m,)) for m in mics]
+    for th in threads:
+        th.start()
+    for th in threads:
+        th.join(seconds + 10)
+    default = sc.default_microphone().name
+    out = {}
+    for name, x in data.items():
+        m = source_metrics(x, vad)
+        m["windows_default"] = name == default
+        if transcribe is not None and len(x):
+            try:
+                m["recognised"] = transcribe(x, "mic")
+            except Exception as e:
+                m["recognised"] = f"(not recognised: {e})"
+        out[name] = m
+    return out, errors
+
+
+def isolation(me, nearby):
+    """Per microphone: how much louder the user's voice is than a nearby voice (dB), from the two scenarios.
+    Higher = the microphone hears you and not the room. -> ({mic: dB}, best mic or None)"""
+    iso = {}
+    for name in me:
+        if (me.get(name) or {}).get("no_signal") or (nearby.get(name) or {}).get("no_signal"):
+            continue                                    # a silent device is never recommended
+        a = (me.get(name) or {}).get("speech_level_dbfs")
+        b = (nearby.get(name) or {}).get("speech_level_dbfs")
+        if a is not None:
+            iso[name] = round(a - b, 1) if b is not None else None   # None: nearby voice not heard at all
+    ranked = sorted(iso, key=lambda k: (iso[k] is None, -(iso[k] or 0)))
+    # a mic that did not hear the nearby voice at all is best; otherwise the largest difference
+    best = next((k for k in iso if iso[k] is None), None) or (ranked[0] if ranked else None)
+    return iso, best
 
 
 SCENARIOS = {
@@ -195,10 +269,12 @@ SCENARIOS = {
 }
 
 
-def run_check(scenario, seconds, out_dir, vad=None, devices=None):
-    """Audio check: record, save WAVs + report, return metrics with advice."""
+def run_check(scenario, seconds, out_dir, vad=None, devices=None, transcribe=None):
+    """Audio check: record, save WAVs + report, return metrics with advice, the devices really used (name,
+    native format, dropouts) and what the recogniser made of each source."""
     stamp = time.strftime("%Y%m%d-%H%M%S")
-    audio, errors = record_sources(seconds, devices=devices)
+    info = {}
+    audio, errors = record_sources(seconds, devices=devices, info=info)
     out_dir = Path(out_dir)
     files = []
     for src, x in audio.items():
@@ -208,6 +284,24 @@ def run_check(scenario, seconds, out_dir, vad=None, devices=None):
             w.close()
             files.append(w.path.name)
     m = analyze(audio.get("mic"), audio.get("system"), vad)
+    m["devices"] = info
+    for src, x in audio.items():
+        if len(x) and float(np.abs(x).max()) == 0.0:
+            m["advice"].insert(0, f"{src}: no signal - the device sent pure silence (muted, used by another app, or "
+                                  f"blocked in Windows Settings > Privacy > Microphone).")
+    for src, d in info.items():
+        if d.get("dropouts"):
+            m["advice"].insert(0, f"{src}: audio was lost {d['dropouts']} times (PC too busy) - close heavy programs.")
+        if d.get("warning"):
+            m["advice"].insert(0, f"{src}: {d['warning']}")
+    if transcribe is not None:
+        m["recognised"] = {}
+        for src, x in audio.items():
+            if len(x) and (m.get(src) or {}).get("speech_pct", 0) > 2:
+                try:
+                    m["recognised"][src] = transcribe(x, src)
+                except Exception as e:
+                    m["recognised"][src] = f"(not recognised: {e})"
     m.update({"scenario": scenario, "description": SCENARIOS.get(scenario, ""), "files": files, "errors": errors,
               "folder": str(out_dir)})
     save_report(out_dir / f"{stamp}_{scenario}_report.json", m)
