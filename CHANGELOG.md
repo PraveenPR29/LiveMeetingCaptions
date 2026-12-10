@@ -3,7 +3,7 @@
 All accuracy numbers are from the benchmark in `benchmarks/` (public research recordings unless stated);
 real-meeting accuracy remains to be measured with your own recordings.
 
-## Unreleased (Phase 2: audio pipeline, approved P1–P5)
+## 1.4.0 – Phase 2: audio pipeline (approved P1–P5)
 
 * **P1 Device choice:** Settings › Audio sources › Microphone and "Meeting sound plays on" (default: Windows default).
   A chosen device that is not connected falls back to the default with a warning. The Live tab shows the devices
