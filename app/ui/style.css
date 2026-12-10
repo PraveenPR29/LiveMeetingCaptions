@@ -76,7 +76,18 @@ input[type=range]{padding:0;border:0;background:none}
 .wctl .i-restore{display:none}
 body.maximized .wctl .i-max{display:none}
 body.maximized .wctl .i-restore{display:block}
-.appname{font-size:13px;font-weight:600;letter-spacing:-.01em;white-space:nowrap;flex:none}
+/* Narrow windows: the title bar used to need ~470px while the window can be 340px wide, so the window
+   controls were pushed off the right edge. The controls never shrink; the app name and the "Subtitles"
+   label give way instead. */
+.titlebar{min-width:0;overflow:hidden}
+.winbtns{flex:none}
+@media (max-width:520px){
+  .titlebar{gap:6px}
+  .titlebar .modebtn{margin-left:0;padding:3px 7px}
+  .titlebar .modebtn span{display:none}
+}
+@media (max-width:400px){.appname{display:none}}
+.appname{font-size:13px;font-weight:600;letter-spacing:-.01em;white-space:nowrap;flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis}
 .timer{flex:none}
 .logo{width:18px;height:18px;flex:none;margin-left:-2px}
 .dot{width:8px;height:8px;border-radius:50%;background:var(--line2);flex:none}

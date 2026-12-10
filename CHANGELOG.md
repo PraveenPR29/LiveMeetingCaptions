@@ -3,6 +3,13 @@
 All accuracy numbers are from the benchmark in `benchmarks/` (public research recordings unless stated);
 real-meeting accuracy remains to be measured with your own recordings.
 
+## Unreleased – UI fix
+
+* **Window controls no longer disappear in a narrow window.** The custom title bar needed ~470 px but the window
+  can be 340 px wide, so Minimize / Maximize / Close were pushed off the right edge. The controls now never shrink;
+  below 520 px the "Subtitles" button shows only its icon, and below 400 px the "Live Captions" name is hidden
+  (the logo stays). Verified at 340–1920 px wide, restored and maximized (`app/ui/style.css` only).
+
 ## 1.4.0 – Phase 2: audio pipeline (approved P1–P5)
 
 * **P1 Device choice:** Settings › Audio sources › Microphone and "Meeting sound plays on" (default: Windows default).
