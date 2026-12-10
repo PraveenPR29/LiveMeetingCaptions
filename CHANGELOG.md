@@ -3,7 +3,7 @@
 All accuracy numbers are from the benchmark in `benchmarks/` (public research recordings unless stated);
 real-meeting accuracy remains to be measured with your own recordings.
 
-## Unreleased – UI fix
+## 1.4.1 – UI fix
 
 * **Window controls no longer disappear in a narrow window.** The custom title bar needed ~470 px but the window
   can be 340 px wide, so Minimize / Maximize / Close were pushed off the right edge. The controls now never shrink;
