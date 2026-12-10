@@ -64,6 +64,7 @@
     <span>🎤</span><div class="meter"><i id="lvl-mic"></i></div>
   </div>
 
+  <div class="muted devline hidden" id="devLine"></div>
   <div class="speakers hidden" id="liveSpeakers"></div>
   <div class="summary hidden" id="summaryBox"></div>
 
@@ -148,6 +149,10 @@
       version)</label>
 
     <h3>Audio sources 🎧</h3>
+    <label>Microphone (your voice) <select name="mic_device" class="devsel" data-kind="mics"></select></label>
+    <p class="muted">Use the microphone closest to your mouth (e.g. your headset's), not a webcam or laptop mic:
+      it hears less of the room and fewer nearby voices. "Compare microphones" below measures this.</p>
+    <label>Meeting sound plays on <select name="speaker_device" class="devsel" data-kind="speakers"></select></label>
     <label>Meeting audio <select name="system_audio">
       <option value="all">Everything this PC plays</option>
       <option value="apps">Only the meeting apps (videos, ads and music elsewhere are ignored)</option>

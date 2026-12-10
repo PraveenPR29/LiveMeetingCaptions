@@ -10,6 +10,7 @@ before), and ends after END_SILENCE_S of non-speech; long monologues are cut at 
 Joining utterances into full sentences / speaker turns happens in session.py.
 """
 import collections
+import itertools
 import threading
 import time
 import warnings
@@ -35,10 +36,28 @@ AGC_MAX_GAIN = 20.0             # ... by at most 26 dB
 HISTORY_S = 30.0                # raw audio kept per source (echo / duplicate check between the sources)
 AGC_DECAY = 0.98               # per 32 ms block: recovers in ~1.6 s, so a quiet speaker right after a loud one is lifted
 
+BUFFER_FRAMES = 8000            # WASAPI capture buffer: 500 ms of headroom if the thread is briefly delayed
+                                # (reading is still in 32 ms blocks, so this adds no delay)
+
 # fallback (only if the VAD model can't be loaded): v1.0 energy detector
 ENERGY_MIN = 0.006
 
-warnings.filterwarnings("ignore", message=".*data discontinuity.*")
+# Dropped audio ("data discontinuity" = the Windows buffer overflowed before it was read) used to be hidden.
+# Now every occurrence is counted per capture thread and reported (audio check, meeting stats, warning).
+DROPOUTS = collections.Counter()
+_IDS = itertools.count(1)
+warnings.filterwarnings("always", message=".*data discontinuity.*")
+_show = warnings.showwarning
+
+
+def _count_dropouts(message, category, filename, lineno, file=None, line=None):
+    if "discontinuity" in str(message):
+        DROPOUTS[threading.current_thread().name] += 1
+        return
+    _show(message, category, filename, lineno, file, line)
+
+
+warnings.showwarning = _count_dropouts
 
 
 def list_devices():
@@ -50,18 +69,52 @@ def list_devices():
     }
 
 
+def native_format(dev):
+    """(sample rate, channels) the Windows device itself runs at (before conversion to 16 kHz mono)."""
+    try:
+        from soundcard import mediafoundation as mf
+        c = dev._audio_client()
+        pp = mf._ffi.new("WAVEFORMATEXTENSIBLE**")
+        mf._com.check_error(c[0][0].lpVtbl.GetMixFormat(c[0], pp))
+        f = pp[0][0].Format
+        out = int(f.nSamplesPerSec), int(f.nChannels)
+        mf._ole32.CoTaskMemFree(pp[0])
+        return out
+    except Exception:
+        return None, None
+
+
+def find_device(source, name=None):
+    """-> (soundcard device, warning or None). name '' / None = Windows default. A name that is not connected
+    falls back to the default with a warning (e.g. headset unplugged) - never silently."""
+    if source == "system":
+        default = sc.default_speaker()
+        names = [s.name for s in sc.all_speakers()]
+        pick = name if name in names else next((n for n in names if name and name.lower() in n.lower()), None)
+        spk_name = pick or default.name
+        warn = None if not name or pick else f"meeting audio device '{name}' not found, using '{default.name}'"
+        return sc.get_microphone(id=str(spk_name), include_loopback=True), warn
+    mics = sc.all_microphones()
+    pick = next((m for m in mics if m.name == name), None) or \
+        next((m for m in mics if name and name.lower() in m.name.lower()), None)
+    default = sc.default_microphone()
+    warn = None if not name or pick else f"microphone '{name}' not found, using '{default.name}'"
+    return pick or default, warn
+
+
 class SourceStream(threading.Thread):
     """One audio source. Calls on_utterance(source, audio, t_start, t_end, speech_seconds) for each finished
     utterance and keeps current_audio() available for live (partial) captions."""
 
     def __init__(self, name, on_utterance, clock, vad=None, taps=None, device=None):
-        super().__init__(daemon=True, name=f"capture-{name}")
+        super().__init__(daemon=True, name=f"capture-{name}-{next(_IDS)}")   # unique: per-stream dropout count
         self.source = name              # "system" or "mic"
         self.on_utterance = on_utterance
         self.clock = clock              # function -> seconds since meeting start
         self.vad = vad                  # SileroStream (per source) or None -> energy fallback
         self.taps = list(taps or [])    # raw-audio listeners (recording, audio check): f(block)
-        self.device = device            # None = Windows default; for "system": an app-only capture object
+        self.device = device            # None/'' = Windows default; a device name; or an app-only capture object
+        self.device_info = {}           # what is actually used: name, native rate / channels, fallback warning
         self._hist = collections.deque(maxlen=int(HISTORY_S * SAMPLE_RATE / BLOCK))
         self._hist_lock = threading.Lock()
         self._stop_evt = threading.Event()
@@ -77,14 +130,18 @@ class SourceStream(threading.Thread):
         self.error = None
 
     def _recorder(self):
-        if self.device is not None:                # e.g. app-only capture (process_loopback.py)
+        if self.device is not None and not isinstance(self.device, str):   # app-only capture (process_loopback)
+            self.device_info = {"name": "Only the meeting apps", "rate": 16000, "channels": 1}
             return self.device.recorder(samplerate=SAMPLE_RATE, channels=1, blocksize=BLOCK)
-        if self.source == "system":
-            spk = sc.default_speaker()
-            dev = sc.get_microphone(id=str(spk.name), include_loopback=True)
-        else:
-            dev = sc.default_microphone()
-        return dev.recorder(samplerate=SAMPLE_RATE, channels=1, blocksize=BLOCK)
+        dev, warn = find_device(self.source, self.device or None)
+        rate, ch = native_format(dev)
+        self.device_info = {"name": dev.name, "rate": rate, "channels": ch, "warning": warn}
+        return dev.recorder(samplerate=SAMPLE_RATE, channels=1, blocksize=BUFFER_FRAMES)
+
+    @property
+    def dropouts(self):
+        """How many times Windows had to discard audio of this source (buffer overflow) since it started."""
+        return DROPOUTS[self.name]
 
     def stop(self):
         self._stop_evt.set()
@@ -213,3 +270,6 @@ class AudioCapture:
 
     def levels(self):
         return {s.source: round(s.level, 3) for s in self.streams}
+
+    def devices(self):
+        return {s.source: dict(s.device_info, dropouts=s.dropouts) for s in self.streams}

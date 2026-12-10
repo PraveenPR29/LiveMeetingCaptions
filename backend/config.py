@@ -36,6 +36,8 @@ DEFAULTS = {
                                  # ~6 s CPU per checked line - enable and measure on your own recordings
     "meeting_topic": "",         # what meetings are about, e.g. "forex trading platform, MT5 support" (context only)
     # Audio sources
+    "mic_device": "",            # microphone name ('' = Windows default)
+    "speaker_device": "",        # device whose sound is captioned as meeting audio ('' = Windows default)
     "system_audio": "all",       # all (everything the PC plays) | apps (only the meeting apps below: no videos/ads)
     "meeting_apps": "Teams.exe, ms-teams.exe, Zoom.exe, Webex.exe, chrome.exe, msedge.exe, firefox.exe, Slack.exe",
     "nearby_voices": "label",    # microphone, once "My voice" is recorded: label | hide | off

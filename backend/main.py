@@ -179,11 +179,13 @@ def get_settings():
 
 # ---------------------------------------------------------------- audio check + "My voice"
 def _system_devices():
+    """The devices captions would use now: chosen microphone, chosen speaker (or only the meeting apps)."""
     s = load_settings()
+    devs = {"mic": s.get("mic_device") or None, "system": s.get("speaker_device") or None}
     if s.get("system_audio") == "apps":
         import process_loopback
-        return {"system": process_loopback.AppsLoopback(s.get("meeting_apps") or None)}
-    return {}
+        devs["system"] = process_loopback.AppsLoopback(s.get("meeting_apps") or None)
+    return devs
 
 
 @app.post("/api/diagnostics/check")

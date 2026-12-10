@@ -286,6 +286,7 @@ function handle(m) {
     case 'started':
       meeting = { ...m.meeting, lines: [] }; lines = []; renderAll(); $('summaryBox').classList.add('hidden');
       elapsedBase = 0; elapsedAt = Date.now(); setRunning(true); setStatus('Captioning ' + (m.meeting.platform || ''));
+      showDevices(m.devices);
       api('/api/settings').then(s => { S = s; applySettings(); }).catch(() => {});   // sync controls (auto-start / hotkey)
       break;
     case 'stopped':
@@ -354,8 +355,33 @@ function applySettings() {
     if (el.type === 'checkbox') el.checked = !!S[el.name]; else el.value = S[el.name] ?? '';
   }
   renderLangPick();
+  loadDevices();
   desk?.win('protect', S.hide_from_screen_share);
 }
+// ------------------------------------------------------------ device pickers (Settings) + devices in use (Live tab)
+async function loadDevices() {
+  try {
+    const d = await api('/api/devices');
+    document.querySelectorAll('.devsel').forEach(sel => {
+      const kind = sel.dataset.kind, def = kind === 'mics' ? d.default_mic : d.default_speaker;
+      const cur = S[sel.name] || '';
+      const names = d[kind] || [];
+      sel.innerHTML = `<option value="">Windows default (${esc(def || 'none')})</option>` +
+        names.map(n => `<option value="${esc(n)}">${esc(n)}</option>`).join('') +
+        (cur && !names.includes(cur) ? `<option value="${esc(cur)}">${esc(cur)} (not connected)</option>` : '');
+      sel.value = cur;
+    });
+  } catch { /* backend not ready yet: pickers stay empty, the defaults are used */ }
+}
+function showDevices(devs) {
+  const el = $('devLine'); if (!el) return;
+  if (!devs || !Object.keys(devs).length) { el.classList.add('hidden'); return; }
+  const fmt = d => `${esc(d.name || '?')}${d.rate ? ` · ${d.rate / 1000} kHz ${d.channels} ch` : ''}`;
+  el.innerHTML = (devs.mic ? `🎤 ${fmt(devs.mic)}` : '') + (devs.mic && devs.system ? ' &nbsp;|&nbsp; ' : '') +
+    (devs.system ? `🔊 ${fmt(devs.system)}` : '');
+  el.classList.remove('hidden');
+}
+
 // ------------------------------------------------------------ My voice + audio check
 async function refreshMyVoice() {
   try {

@@ -333,7 +333,8 @@ class Session:
                 self._writers.append(w)
                 taps[src] = [w.write]
             self.meeting["recordings"] = [w.path.name for w in self._writers]
-        devices, errors = {}, []
+        # chosen devices (Settings > Audio sources); '' = Windows default
+        devices, errors = {"mic": s.get("mic_device") or None, "system": s.get("speaker_device") or None}, []
         if "system" in sources and s.get("system_audio", "all") == "apps":
             try:                                          # only the meeting apps' sound (Windows 10 2004+)
                 import process_loopback
@@ -342,13 +343,18 @@ class Session:
                 errors.append(f"system: app-only capture unavailable, using all system sound ({e})")
         self.capture = AudioCapture(sources, self._on_utterance, self.clock, vad_factory, taps, devices)
         errors += self.capture.start()
+        # which devices are really in use (shown on the Live tab, saved with the meeting)
+        self.meeting["devices"] = self.capture.devices() if hasattr(self.capture, "devices") else {}
+        for src, d in self.meeting["devices"].items():
+            if d.get("warning"):
+                errors.append(f"{src}: {d['warning']}")
         self.running = True
         self._worker_done = threading.Event()
         threading.Thread(target=self._worker, daemon=True, name="transcriber").start()
         self._save()
-        self.emit({"type": "started", "meeting": self._meta()})
+        self.emit({"type": "started", "meeting": self._meta(), "devices": self.meeting["devices"]})
         for e in errors:
-            self.emit({"type": "warning", "message": f"Audio source failed: {e}"})
+            self.emit({"type": "warning", "message": f"Audio source: {e}"})
         return {"ok": True, "id": self.meeting["id"], "warnings": errors}
 
     def stop(self):
@@ -357,6 +363,11 @@ class Session:
         self.capture.stop()
         for w in getattr(self, "_writers", []):
             w.close()
+        if hasattr(self.capture, "devices"):           # final dropout counts per source, kept with the meeting
+            self.meeting["devices"] = self.capture.devices()
+            for src, d in self.meeting["devices"].items():
+                if d.get("dropouts"):
+                    self.meeting.setdefault("source_stats", {})[f"dropouts_{src}"] = d["dropouts"]
         self.running = False
         self._q.put(None)                 # worker finishes every waiting utterance, then exits
         self._worker_done.wait(timeout=120)
@@ -1056,5 +1067,11 @@ class Session:
             if self.running and self.capture:
                 try:                 # a glitch must not end the level meters for the rest of a long meeting
                     self.emit({"type": "levels", "levels": self.capture.levels(), "elapsed": self.clock()})
+                    for st in getattr(self.capture, "streams", []):
+                        if getattr(st, "dropouts", 0):
+                            self._warn_once(f"dropout:{st.source}",
+                                            f"Some {'microphone' if st.source == 'mic' else 'meeting'} audio was lost "
+                                            f"(the PC was too busy to read it in time). Close heavy programs; "
+                                            f"words may be missing around this time.")
                 except Exception:
                     pass
