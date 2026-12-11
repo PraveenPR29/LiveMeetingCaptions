@@ -17,7 +17,6 @@ Pipeline (v1.1)
      language's model is never used silently.
   4. Live preview ('partial'): only when no finished utterance is waiting, so it never delays final captions.
 """
-import difflib
 import json
 import queue
 import re
@@ -31,7 +30,9 @@ import numpy as np
 from audio_capture import AudioCapture, SAMPLE_RATE
 from config import DATA_DIR, MODELS_DIR, TRANSCRIPTS_DIR
 from context_bias import apply_spelling, parse_custom_words
+import dedupe
 from diagnostics import ECHO_DROP, ECHO_THRESHOLD, WavWriter, echo_score
+from transcript_view import MEETING_LABEL, MIC_LABEL, display_who
 import verify
 from itn import numbers_to_digits
 from speakers import SpeakerEncoder, SpeakerTracker, VoiceProfiles
@@ -51,7 +52,7 @@ LIVE_PREVIEW_MODEL = "small"     # fast Whisper for the grey preview when a larg
 LID_MODEL = "small"              # spoken-language identification (restricted to the meeting languages)
 OTHER_LANGS_MODEL = "large-v3-turbo"
 SMALL_MODELS = ("tiny", "base", "small", PARAKEET)
-WHO = {"system": "Others", "mic": "You"}
+WHO = {"system": MEETING_LABEL, "mic": MIC_LABEL}   # "You" only for the enrolled, recognised voice
 PARTIAL_EVERY_S = 2.0
 PARTIAL_EVERY_FAST_S = 0.8       # Parakeet / IndicConformer: ~0.1-0.3 s per preview
 PARTIAL_MIN_S = 0.8
@@ -625,10 +626,8 @@ class Session:
         if not res["text"]:
             self.emit({"type": "partial_clear", "source": source})
             return
-        if source == "mic" and self._is_echo(res["text"], t_start, strict=("echo" not in flags)):
-            self._count("echo_dropped")                  # same words as the meeting audio at the same time
-            self.emit({"type": "partial_clear", "source": source})
-            return
+        # same words on both sources: no longer dropped here (that check only saw meeting-audio lines that already
+        # existed); the line is kept and marked by _check_duplicates, whichever source finishes first
         line = self._new_line(source, sid, res, t_start, t_end, s, flags)
         st["open"] = {"line": line, "audio": audio, "t_end": t_end, "sid": sid,
                       "pieces": [(0, t_start, len(audio))], "kres": res}
@@ -720,6 +719,7 @@ class Session:
             line["updated_at"] = round(self.clock(), 2)
             self._dirty = True
         self.emit({"type": "line_update", "line": line})
+        self._check_duplicates(line)
 
     def _speaker_for(self, source, audio):
         if source not in self._diarize or not self.tracker:
@@ -750,7 +750,9 @@ class Session:
         if source in self._diarize and self._last_sid.get(source) and self.tracker:
             last = self._last_sid[source]
             return last, self.tracker.name(last)
-        return ("you", "You") if source == "mic" else ("others", "Others")
+        # not identified: say where the sound came from, never "You" (older meetings stored ("you", "You") here;
+        # transcript_view.display_who shows those as "Microphone" too)
+        return ("mic", MIC_LABEL) if source == "mic" else ("others", MEETING_LABEL)
 
     @staticmethod
     def _abs_words(res, pieces):
@@ -833,6 +835,7 @@ class Session:
             self.emit(relabel)
         if hits:
             self.emit({"type": "alert", "keywords": hits, "line": line})
+        self._check_duplicates(line)
         return line
 
     def _update_line(self, op, res, t_end, s):
@@ -855,6 +858,7 @@ class Session:
         new_hits = [h for h in (line.get("alerts") or []) if h not in before]
         if new_hits:
             self.emit({"type": "alert", "keywords": new_hits, "line": line})
+        self._check_duplicates(line)
 
     def _translate(self, line, res):
         """Optional English translation (Whisper small: Parakeet / IndicConformer only transcribe). The original
@@ -901,13 +905,32 @@ class Session:
                            "text": res["text"], "language": res.get("language")})
             return                                       # one preview per idle tick keeps the CPU free
 
-    def _is_echo(self, text, t, strict=True):
-        """Mic line repeating a meeting-audio line from the same moment (text check). strict: no audio evidence of
-        echo, so the words must match closely; with audio evidence (echo score >= threshold) a looser match."""
-        recent = [l["text"].lower() for l in self.meeting["lines"][-8:]
-                  if l["type"] == "caption" and l["source"] == "system" and abs(l["t"] - t) < 15]
-        need = 0.6 if strict else 0.45
-        return any(difflib.SequenceMatcher(None, text.lower(), r).ratio() > need for r in recent)
+    DUP_RECENT_LINES = 80                 # duplicates are looked for among this many latest lines
+
+    def _check_duplicates(self, line):
+        """A line was created or changed: (re)mark microphone / meeting-audio copies of the same speech (dedupe.py).
+        Runs for either source, so it no longer matters which one finished recognition first. Lines are never
+        removed; changed marks are sent as line_update."""
+        s = self.get_settings()
+        if not s.get("duplicate_detection", True) or line.get("source") not in ("mic", "system"):
+            return
+        p = dedupe.params(s.get("duplicate_params"))
+        with self._lock:
+            recent = [l for l in self.meeting["lines"][-self.DUP_RECENT_LINES:] if l.get("type") == "caption"]
+            if line.get("source") == "mic":
+                mics = [line]
+            else:
+                mics = [l for l in recent if l.get("source") == "mic" and dedupe.near(l, line, p)]
+            changed = []
+            for mic in mics:
+                near = [l for l in recent if l.get("source") == "system" and dedupe.near(mic, l, p)]
+                for l in dedupe.link(mic, near, p):
+                    if not any(l is c for c in changed):
+                        changed.append(l)
+            if changed:
+                self._dirty = True
+        for l in changed:
+            self.emit({"type": "line_update", "line": l})
 
     def _echo_score(self, raw, t0, t1):
         """Spectral-shape match between this mic utterance and the meeting audio played at the same time."""
@@ -984,7 +1007,7 @@ class Session:
             if l.get("type") != "caption":
                 continue
             sid = l.get("speaker") or ("you" if l.get("source") == "mic" else "others")
-            sp = out.setdefault(sid, {"name": l["who"], "known": True, "lines": 0, "seconds": 0.0})
+            sp = out.setdefault(sid, {"name": display_who(l), "known": True, "lines": 0, "seconds": 0.0})
             sp["lines"] += 1
             sp["seconds"] += max(0.0, (l.get("t_end") or l["t"]) - l["t"])
         return {k: v for k, v in out.items() if v["lines"]}

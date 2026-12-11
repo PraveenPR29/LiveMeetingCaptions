@@ -18,6 +18,8 @@ from exporter import EXPORTERS
 from meeting_detector import MeetingDetector
 from session import Session
 from summarizer import summarize
+import dedupe
+from transcript_view import display_who
 
 app = FastAPI(title="Live Meeting Captions")
 from config import UI_DIR  # dev: app/ui, installed: set by Electron
@@ -316,15 +318,28 @@ def meetings():
                     "bookmarks": sum(1 for l in caps if l.get("bookmarked")),
                     "has_summary": bool(m.get("summary")),
                     "languages": sorted({l.get("language_name", "") for l in caps}),
-                    "speakers": sorted({l["who"] for l in caps})})
+                    "speakers": sorted({display_who(l) for l in caps})})
     return out
 
 
-@app.get("/api/meetings/{mid}")
 def meeting(mid: str):
+    """The stored meeting (or the live one) exactly as it is."""
     if session.running and session.meeting and session.meeting["id"] == mid:
         return session.meeting
     return _load(mid)
+
+
+@app.get("/api/meetings/{mid}")
+def meeting_view(mid: str):
+    """Meeting for the History view. Meetings saved before duplicate marking get their marks computed here, in
+    the response only: the file on disk is not changed."""
+    m = meeting(mid)
+    if m is session.meeting:
+        return m
+    s = load_settings()
+    if s.get("duplicate_detection", True) and not any("dup" in l for l in m.get("lines", [])):
+        dedupe.annotate(m["lines"], dedupe.params(s.get("duplicate_params")))
+    return m
 
 
 @app.patch("/api/meetings/{mid}")
@@ -445,7 +460,7 @@ def search(q: str):
             continue
         for l in m["lines"]:
             if l.get("type") == "caption" and (q in l["text"].lower() or q in (l.get("translation") or "").lower()):
-                hits.append({"meeting_id": m["id"], "title": m.get("title"), "ts": l["ts"], "who": l["who"],
+                hits.append({"meeting_id": m["id"], "title": m.get("title"), "ts": l["ts"], "who": display_who(l),
                              "text": l["text"], "translation": l.get("translation")})
                 if len(hits) >= 200:
                     return hits

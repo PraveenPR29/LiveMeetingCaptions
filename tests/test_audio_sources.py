@@ -88,7 +88,10 @@ class VoiceGate(unittest.TestCase):
         s, st, ev = make_session(engines={"kili": FakeEngine("kili")})
         s.profiles = type("P", (), {"my_voice": lambda self: None})()
         s.process_utterance("mic", tone_speech(2.0), 0.0, 2.0)
-        self.assertEqual(s.meeting["lines"][0]["who"], "You")
+        # without an enrolled voice nobody is identified: the line says where it came from, not "You"
+        # (transcript quality Phase 1, docs/MEETING_QUALITY_AUDIT_2026-12-11.md)
+        self.assertEqual(s.meeting["lines"][0]["who"], "Microphone")
+        self.assertEqual(s.meeting["lines"][0]["speaker"], "mic")
         self.assertNotIn("nearby", s.meeting["lines"][0])
 
 

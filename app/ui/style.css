@@ -164,6 +164,16 @@ mark{background:var(--mark);color:inherit;border-radius:3px;padding:0 1px}
 .line .text .fixed{font-size:.7em;color:var(--ok);vertical-align:super;cursor:help}
 .line.nearby{opacity:.55}
 .line .flag{font-size:11px;color:var(--warn,#d97706);cursor:help}
+/* clean view: repeated speech folded under the original line, short acknowledgements grouped (nothing deleted) */
+.line .flag.dupflag{color:var(--faint)}
+.line .dups{grid-column:1/-1;margin-top:2px}
+.line .dupbtn,.fgroup>.dupbtn{background:none;border:none;padding:0 2px;font-size:11px;color:var(--faint);cursor:pointer}
+.line .dupbtn:hover,.fgroup>.dupbtn:hover{color:var(--text);background:none}
+.line .dupbox{border-left:2px solid var(--line);margin:4px 0 0 2px;padding-left:6px;opacity:.75}
+.line .dupbox .line{margin-bottom:2px}
+.line.fillers{cursor:pointer;margin-bottom:4px;padding-top:1px;padding-bottom:1px}
+.line.fillers .meta,.line.fillers .text{color:var(--faint);font-size:11.5px}
+.line.fillers:hover .text{color:var(--muted)}
 #diagOut div{margin-top:3px}
 .devline{font-size:11px;padding:2px 12px}
 #diagOut table{border-collapse:collapse;font-size:11px;margin-top:4px}

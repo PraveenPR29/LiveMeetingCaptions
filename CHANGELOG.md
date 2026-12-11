@@ -3,6 +3,37 @@
 All accuracy numbers are from the benchmark in `benchmarks/` (public research recordings unless stated);
 real-meeting accuracy remains to be measured with your own recordings.
 
+## Unreleased – Transcript quality Phase 1 (branch `transcript-quality-p1`, not built yet)
+
+From `docs/MEETING_QUALITY_AUDIT_2026-12-11.md`. Presentation and labelling only: speech models, audio capture and the
+recognised text are unchanged, and no stored line is ever deleted or rewritten.
+
+* **Duplicate speech is marked, in both directions** (`backend/dedupe.py`). When the microphone and the meeting audio
+  caption the same speech, both lines are kept and the copy gets a `dup` record (original line, full / partial,
+  score, matched words, time difference, reason). Lines are compared whenever either one is created or changes, so
+  it no longer matters which source finished first. Matching uses normalised words (Tamil, English and mixed), word
+  times (the same moment, ±1.5 s) and enough overlapping words; someone repeating a sentence afterwards is not a
+  duplicate. Thresholds: `dedupe.PARAMS`, overridable with the setting `duplicate_params`; switch
+  `duplicate_detection`. The old text check that *dropped* a mic line is removed (the audio-based echo drop,
+  score ≥ 0.6, is unchanged).
+  * Audited meeting (text only, estimated word times): 5 of its 7 duplicate pairs marked (3 folded, 2 "partly
+    repeats"), against 0 of 7 before.
+* **Transcript in order of when speech started**: live view, history, Copy, TXT / MD / SRT / DOCX export, subtitle
+  bar and AI input. The meeting file keeps its stored order and ids (JSON export unchanged).
+* **Clean view** (🧹 Clean, Live footer and History, on by default): microphone copies fold under the original line
+  ("⧉ also heard by Microphone"), and runs of bare acknowledgements ("ம்", "உம்", "yeah", "hmm") fold into one small
+  row. Click to open either one. Answers such as yes, no, okay, stop, சரி, இல்ல are never folded, and neither are
+  bookmarked or alert lines. Copy and Export always contain every line.
+* **Source labels:** an unidentified microphone line is "Microphone" (was "You"); "You" now means the enrolled voice
+  was recognised. Meeting audio without a speaker is "Meeting audio" (was "Others"). Older meetings are shown with
+  the same labels; their files are not changed.
+* **AI summary, Ask and Catch-up:** the prompts explain the labels, never treat "Microphone" lines as the
+  note-taker, and give owners or deadlines only when the transcript states them. New "Unclear or not stated" list
+  in the summary and exports. The AI gets time-ordered lines without microphone copies or bare acknowledgements.
+  Grounding no longer guesses that an "I'll do it" from an unidentified microphone line answers the previous
+  request.
+* Tests: 34 new (`tests/test_transcript_quality.py`), 130 in total, all passing.
+
 ## 1.4.2 – Phase A: speech after digital silence
 
 * **The start of a sentence after true digital silence is no longer missed** (finding F2 of

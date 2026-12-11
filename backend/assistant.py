@@ -9,26 +9,33 @@ from collections import Counter
 
 import llm_engine
 from summarizer import CHUNK_CHARS, NUM_CTX, STOP, _post
+from transcript_view import MEETING_LABEL, MIC_LABEL, ai_lines
+
+_LABELS = (
+    f"Labels: 'Speaker N' or a name = a participant heard through the meeting audio; '{MEETING_LABEL}' = meeting "
+    f"audio, speaker unknown; '{MIC_LABEL}' = picked up by the reader's microphone: it may be the reader, someone "
+    f"near them or background talk, so never assume it was the reader; 'You' = the reader (voice recognised); "
+    f"'Nearby voice' = someone near the reader. Say so when it is unclear who said something.")
 
 ASK_SYSTEM = (
     "You answer questions about a meeting using ONLY the transcript you are given. "
     "Cite the timestamps of the lines you used, written exactly like [00:12:30]. "
     "If the transcript does not contain the answer, say you could not find it in the meeting. "
     "Never invent facts. Answer in English, briefly: 1-4 sentences or a short bullet list. "
-    "Important: the label before each line (e.g. 'You:', 'Others:', 'Speaker 2:') only shows who was TALKING. "
+    "Important: the label before each line (e.g. 'You:', 'Speaker 2:') only shows who was TALKING. "
     "It is not the person a task is for. When a line says 'Anita, please book the audit', Anita is the one "
-    "who must book it. 'You' means the person asking you the question.")
+    "who must book it. In the question, 'I' / 'me' means the person asking you (the reader). " + _LABELS)
 
 CATCHUP_SYSTEM = (
     "You help someone who got distracted during a live meeting. Using ONLY the transcript excerpt, tell them "
     "what they missed in 3-6 short bullet points: main points, decisions, tasks, and especially any question "
-    "or request directed at 'You' (the reader). Cite timestamps like [00:12:30]. English only. No preamble.")
+    "or request directed at the reader. Cite timestamps like [00:12:30]. English only. No preamble. " + _LABELS)
 
 
 # ---------------------------------------------------------------- LLM text call
 def _clean(text):
     text = re.sub(r"^\s*(here is|here's|here are)\b[^:\n]{0,40}:\s*", "", text.strip(), flags=re.I)
-    text = re.sub(r"^\s*(You|Others|Speaker \d+):\s*", "", text)          # small models echo the speaker label
+    text = re.sub(r"^\s*(You|Others|Speaker \d+|Microphone|Meeting audio):\s*", "", text)   # echoed speaker label
     # small models sometimes answer and then add "Could not find it…": drop the contradiction
     if re.search(r"\[\d{1,2}:\d{2}:\d{2}\]", text) or len(text) > 80:
         text = re.sub(r"\s*(I )?could not find (it|this|that|the answer)[^.\n]*\.?\s*$", "", text, flags=re.I)
@@ -68,10 +75,6 @@ def _llm_text(settings, system, prompt, history=None, busy=False):
 
 
 # ---------------------------------------------------------------- retrieval
-def _captions(lines):
-    return [l for l in lines if l.get("type", "caption") == "caption"]
-
-
 def _fmt(l):
     tr = f" (English: {l['translation']})" if l.get("translation") else ""
     return f"[{l['ts']}] {l['who']}: {l['text']}{tr}"
@@ -119,7 +122,7 @@ def _context(caps, question, limit=CHUNK_CHARS):
 
 # ---------------------------------------------------------------- public
 def ask(lines, question, settings, history=None, busy=False):
-    caps = _captions(lines)
+    caps = ai_lines(lines, settings)       # time order, display labels, no duplicate copies / bare acknowledgements
     if not caps:
         return {"answer": "There are no captions yet, so there's nothing to answer from.", "engine": "none"}
     prompt = f"Meeting transcript:\n---\n{_context(caps, question)}\n---\nQuestion: {question}"
@@ -134,7 +137,7 @@ def ask(lines, question, settings, history=None, busy=False):
 
 
 def catch_up(lines, since_t, minutes, settings, busy=False):
-    caps = [l for l in _captions(lines) if (l.get("t_end") or l["t"]) >= since_t]
+    caps = [l for l in ai_lines(lines, settings) if (l.get("t_end") or l["t"]) >= since_t]
     if not caps:
         return {"answer": f"Nothing was said in the last {minutes} minutes.", "engine": "none"}
     excerpt = "\n".join(_fmt(l) for l in caps)[-CHUNK_CHARS:]

@@ -23,9 +23,9 @@ const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '
 function toast(msg, ms = 2400) { const t = $('toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove('show'), ms); }
 function setStatus(msg) { $('status').textContent = msg; $('status').title = msg; }
 
-function transcriptText(ls) {
-  return ls.filter(l => l.type === 'caption').map(l =>
-    `[${l.ts}] ${l.bookmarked ? '★ ' : ''}${l.who}: ${l.text}` + (l.translation ? `\n    → ${l.translation}` : '')).join('\n');
+function transcriptText(ls) {      // every line (raw), in order of when the speech started
+  return TV.sortLines(ls).map(l =>
+    `[${l.ts}] ${l.bookmarked ? '★ ' : ''}${TV.whoLabel(l)}: ${l.text}` + (l.translation ? `\n    → ${l.translation}` : '')).join('\n');
 }
 async function copyText(text, what = 'Transcript') {
   if (!text) return toast('Nothing to copy yet');
@@ -54,8 +54,9 @@ function lineEl(l, opts = {}) {
     return h;
   };
   const sid = speakerId(l);
-  d.innerHTML = `<div class="meta"><span>${esc(l.ts)}</span><span class="who" title="Click to rename / fix speaker" style="--spk:${spkColor(sid)}">${esc(l.who)}</span>` +
-    `<span class="lang">${esc(l.language_name || l.language || '')}</span>` +
+  const dup = l.dup ? `<span class="flag dupflag" title="${esc(`${l.dup.reason || ''}. Match ${Math.round((l.dup.score || 0) * 100)}%: "${l.dup.matched || ''}". Both lines are kept.`)}">⧉ ${l.dup.kind === 'full' ? 'repeat' : 'partly repeats'} [${esc(lineTs(l.dup.of, opts.all))}]</span>` : '';
+  d.innerHTML = `<div class="meta"><span>${esc(l.ts)}</span><span class="who" title="Click to rename / fix speaker" style="--spk:${spkColor(sid)}">${esc(TV.whoLabel(l))}</span>` +
+    `<span class="lang">${esc(l.language_name || l.language || '')}</span>` + dup +
     (l.overlap ? `<span class="flag" title="Other voices were speaking at the same time: some words may be wrong">⚠ overlap</span>` : '') +
     (l.echo ? `<span class="flag" title="The microphone also heard the meeting audio (no headphones?)">⚠ echo</span>` : '') +
     (l.language_doubt ? `<span class="flag" title="Low confidence: this may be a language that is not in Settings > Meeting languages">⚠ language?</span>` : '') +
@@ -66,13 +67,75 @@ function lineEl(l, opts = {}) {
   d.querySelector('.who').onclick = e => openSpeakerPop(e, opts.meetingId || meeting?.id, speakerId(l), l.id);
   return d;
 }
+const lineTs = (id, all) => (all || []).find(x => x.id === id)?.ts || `line ${id}`;
+
+// ------------------------------------------------------------ transcript list (live and history)
+// Lines are drawn in order of when the speech started (not when recognition finished). Clean view folds the
+// microphone's copies of meeting-audio speech under the original line and groups bare acknowledgements; every
+// line stays in the meeting and can be opened. Folded groups the user opened stay open while new lines arrive.
+const cleanView = () => prefs().cleanView !== false;
+const opened = new Set();
+function renderCaps(box, ls, opts = {}) {
+  const stick = nearBottom(box), top = box.scrollTop;
+  const keep = [...box.querySelectorAll(':scope > .line.partial')];
+  box.innerHTML = '';
+  const src = opts.onlyStars ? ls.filter(l => l.bookmarked) : ls;
+  const o = { ...opts, all: ls };
+  for (const it of TV.buildView(src, cleanView())) box.appendChild(it.kind === 'line' ? lineWithCopies(it, o) : fillerGroup(it, o));
+  keep.forEach(p => box.appendChild(p));
+  box.scrollTop = stick ? box.scrollHeight : top;
+}
+function lineWithCopies(it, opts) {
+  const el = lineEl(it.line, opts);
+  if (!it.copies.length) return el;
+  const key = `c${opts.meetingId || meeting?.id}:${it.line.id}`;
+  const wrap = document.createElement('div'); wrap.className = 'dups';
+  const btn = document.createElement('button'); btn.className = 'dupbtn';
+  const names = [...new Set(it.copies.map(TV.whoLabel))].join(', ');
+  btn.title = 'The same speech was also captioned from another source. Both records are kept; click to see them.';
+  const box = document.createElement('div'); box.className = 'dupbox';
+  const draw = () => {
+    const on = opened.has(key);
+    btn.textContent = `⧉ also heard by ${names} (${it.copies.length}) ${on ? '▾' : '▸'}`;
+    box.innerHTML = ''; box.classList.toggle('hidden', !on);
+    if (on) it.copies.forEach(c => box.appendChild(lineEl(c, opts)));
+  };
+  btn.onclick = () => { opened.has(key) ? opened.delete(key) : opened.add(key); draw(); };
+  draw(); wrap.append(btn, box); el.appendChild(wrap);
+  return el;
+}
+function fillerGroup(it, opts) {
+  const key = `f${opts.meetingId || meeting?.id}:${it.lines[0].id}`;
+  const frag = document.createElement('div'); frag.className = 'fgroup';
+  const draw = () => {
+    frag.innerHTML = '';
+    if (opened.has(key)) {
+      const hide = document.createElement('button'); hide.className = 'dupbtn'; hide.textContent = '▾ fold short acknowledgements';
+      hide.onclick = () => { opened.delete(key); draw(); };
+      frag.appendChild(hide);
+      it.lines.forEach(l => frag.appendChild(lineEl(l, opts)));
+      return;
+    }
+    const ls = it.lines, who = [...new Set(ls.map(TV.whoLabel))];
+    const d = document.createElement('div'); d.className = 'line fillers'; d.dataset.ts = ls[0].ts; d.dataset.id = ls[0].id;
+    d.title = ls.map(l => `[${l.ts}] ${TV.whoLabel(l)}: ${l.text}`).join('\n') + '\n\nClick to show these lines';
+    d.innerHTML = `<div class="meta"><span>${esc(ls[0].ts)}${ls.length > 1 ? '–' + esc(ls[ls.length - 1].ts) : ''}</span>` +
+      `<span>${esc(who.length > 2 ? `${who.length} sources` : who.join(', '))}</span></div>` +
+      `<div class="text">⋯ ${ls.map(l => esc(l.text.replace(/[.,!?]+$/, ''))).join(' · ')}</div>`;
+    d.onclick = () => { opened.add(key); draw(); };
+    frag.appendChild(d);
+  };
+  draw();
+  return frag;
+}
+function renderLive() { renderCaps($('caps'), lines, { meetingId: meeting?.id }); }
 
 // ------------------------------------------------------------ speakers
 // readable on both white (light theme) and black (dark theme)
 const SPK_COLORS = ['#3b82f6', '#d97706', '#a855f7', '#0d9488', '#e11d48', '#65a30d', '#db2777', '#0284c7'];
 const speakerId = l => l.speaker || (l.source === 'mic' ? 'you' : 'others');
 function spkColor(sid) {
-  if (sid === 'you') return 'var(--ok)';
+  if (sid === 'you' || sid === 'mic') return 'var(--ok)';
   if (sid === 'others') return 'var(--link)';
   const n = parseInt(String(sid).replace(/\D/g, ''), 10) || 0;
   return SPK_COLORS[(n - 1 + SPK_COLORS.length) % SPK_COLORS.length];
@@ -84,8 +147,8 @@ function speakerStats(ls) {
   for (const l of ls) {
     if (l.type !== 'caption') continue;
     const sid = speakerId(l);
-    const s = out[sid] ||= { name: l.who, lines: 0, seconds: 0 };
-    s.name = l.who; s.lines++; s.seconds += Math.max(0, (l.t_end || l.t) - l.t);
+    const s = out[sid] ||= { name: TV.whoLabel(l), lines: 0, seconds: 0 };
+    s.name = TV.whoLabel(l); s.lines++; s.seconds += Math.max(0, (l.t_end || l.t) - l.t);
   }
   return out;
 }
@@ -105,8 +168,9 @@ function renderSpeakerBar(box, ls, mid) {
   box.classList.remove('hidden');
 }
 function linesFor(mid) {
-  if (meeting && mid === meeting.id) return { ls: lines, caps: $('caps'), bar: $('liveSpeakers') };
-  if (detailMeeting && mid === detailMeeting.id) return { ls: detailMeeting.lines, caps: $('dCaps'), bar: $('dSpeakers') };
+  if (meeting && mid === meeting.id) return { ls: lines, caps: $('caps'), bar: $('liveSpeakers'), opts: { meetingId: mid } };
+  if (detailMeeting && mid === detailMeeting.id) return { ls: detailMeeting.lines, caps: $('dCaps'), bar: $('dSpeakers'),
+    opts: { meetingId: mid, onlyStars: $('dOnlyStars').checked } };
   return null;
 }
 function applySpeakers(ev) {
@@ -115,9 +179,8 @@ function applySpeakers(ev) {
   for (const l of t.ls) {
     const u = byId.get(l.id); if (!u) continue;
     l.speaker = u.speaker; l.who = u.who;
-    const w = t.caps.querySelector(`.line[data-id="${l.id}"] .who`);
-    if (w) { w.textContent = u.who; w.style.setProperty('--spk', spkColor(speakerId(l))); }
   }
+  renderCaps(t.caps, t.ls, t.opts);
   renderSpeakerBar(t.bar, t.ls, ev.meeting_id);
 }
 
@@ -140,7 +203,8 @@ function openSpeakerPop(e, mid, sid, lineId) {
     <form class="row" id="popRename"><input type="text" value="${/^Speaker \d+$/.test(me.name) ? '' : esc(me.name)}" placeholder="Real name, e.g. Ravi" maxlength="60"><button class="primary">Save</button></form>
     <label><input type="checkbox" id="popRemember" ${S.remember_voices !== false ? 'checked' : ''}> Remember this voice for future meetings</label>` +
     (others.length ? `<span class="muted">Same person as… (merge)</span><div class="opts">${btns(others, 'merge')}</div>` : '')
-    : `<span class="muted">${sid === 'you' ? 'Your microphone.' : 'Speaker names were off for this meeting.'}</span>`) +
+    : `<span class="muted">${me.name === TV.MIC_LABEL ? 'Everything your microphone picked up: you, people near you or other devices. Record “My voice” in Settings so your own lines are labelled You.'
+      : sid === 'you' ? 'Your voice (recognised from “My voice”).' : 'Speaker names were off for this meeting.'}</span>`) +
     (lineId != null && editable ? `<span class="muted">Only this line was said by…</span><div class="opts">${btns(others, 'move')}<button data-move="new">+ New speaker</button></div>` : '');
   pop.classList.remove('hidden');
   const r = e.target.getBoundingClientRect();
@@ -185,17 +249,14 @@ async function toggleStar(mid, l, el) {
 function renderAll() {
   const caps = $('caps'); caps.innerHTML = '';
   if (!lines.length) { caps.innerHTML = `<div class="empty"><p>Listening… captions will appear here.</p></div>`; }
-  lines.filter(l => l.type === 'caption').forEach(l => caps.appendChild(lineEl(l)));
+  else renderLive();
   stats(); renderSpeakerBar($('liveSpeakers'), lines, meeting?.id);
 }
 function nearBottom(el) { return el.scrollHeight - el.scrollTop - el.clientHeight < 80; }
 function addCaption(l) {
-  const caps = $('caps'); const stick = nearBottom(caps);
-  caps.querySelector('.empty')?.remove();
+  $('caps').querySelector('.empty')?.remove();
   lines.push(l);
-  const p = partials[l.source]; const el = lineEl(l);
-  if (p) caps.insertBefore(el, p); else caps.appendChild(el);
-  if (stick) caps.scrollTop = caps.scrollHeight;
+  renderLive();          // in start-time order: a line that finished late still goes where its speech began
   stats(); renderSpeakerBar($('liveSpeakers'), lines, meeting?.id);
 }
 function showPartial(m) {
@@ -226,6 +287,7 @@ function renderSummary(box, s) {
   box.innerHTML = `<h4>Summary</h4><div>${esc(s.summary)}</div>` +
     (s.decisions?.length ? `<h4>Decisions</h4><ul>${li(s.decisions)}</ul>` : '') +
     (acts ? `<h4>Action items</h4><ul>${acts}</ul>` : '') +
+    (s.unclear?.length ? `<h4>Unclear or not stated</h4><ul>${li(s.unclear)}</ul>` : '') +
     `<div class="engine">${esc(s.engine || '')} · <a href="#" class="copysum">copy summary</a> · <a href="#" class="hidesum">hide</a></div>`;
   box.querySelector('.copysum').onclick = e => { e.preventDefault(); copyText(box.innerText.replace(/copy summary · hide$/, ''), 'Summary'); };
   box.querySelector('.hidesum').onclick = e => { e.preventDefault(); box.classList.add('hidden'); };
@@ -303,9 +365,9 @@ function handle(m) {
       break;
     case 'line_update': {
       // a caption line grows while the same person keeps talking: re-draw it in place (text, star, alerts)
-      const l = lines.find(x => x.id === m.line.id); if (l) Object.assign(l, m.line);
-      const caps = $('caps'), old = caps.querySelector(`.line[data-id="${m.line.id}"]`);
-      if (old && l) { const stick = nearBottom(caps); old.replaceWith(lineEl(l)); if (stick) caps.scrollTop = caps.scrollHeight; }
+      // (also: a duplicate mark added or removed)
+      const l = lines.find(x => x.id === m.line.id);
+      if (l) { for (const k of Object.keys(l)) if (!(k in m.line)) delete l[k]; Object.assign(l, m.line); renderLive(); }
       stats(); renderSpeakerBar($('liveSpeakers'), lines, meeting?.id);
       break;
     }
@@ -329,7 +391,7 @@ function handle(m) {
       $('caps').querySelector(`.line[data-id="${m.line.id}"]`)?.classList.add('flash');
       if (prefs().alertSound !== false) beep();
       desk?.win('flash');
-      if (!document.hasFocus()) new Notification(`🔔 "${words}" was mentioned`, { body: `${m.line.who}: ${m.line.text}`, icon: 'icon-256.png', silent: true });
+      if (!document.hasFocus()) new Notification(`🔔 "${words}" was mentioned`, { body: `${TV.whoLabel(m.line)}: ${m.line.text}`, icon: 'icon-256.png', silent: true });
       break;
     }
     case 'speakers': applySpeakers(m); break;
@@ -493,16 +555,23 @@ function loadLocalPrefs() {
   const fs = p.fontSize || 18, op = p.opacity || 100;
   $('fontSize').value = fs; $('opacity').value = op; $('themeSel').value = themeChoice(p);
   $('alertSound').checked = p.alertSound !== false;
+  $('cleanView').checked = $('dClean').checked = p.cleanView !== false;
   document.documentElement.style.setProperty('--fs', fs + 'px');
   applyTheme(themeChoice(p));
   desk?.win('opacity', op / 100);
 }
 function saveLocalPrefs() {
-  const p = { fontSize: +$('fontSize').value, opacity: +$('opacity').value, theme: $('themeSel').value, alertSound: $('alertSound').checked };
+  const p = { ...prefs(), fontSize: +$('fontSize').value, opacity: +$('opacity').value, theme: $('themeSel').value, alertSound: $('alertSound').checked };
   try { localStorage.setItem('lmc-prefs', JSON.stringify(p)); } catch {}
   loadLocalPrefs();
 }
 ['fontSize', 'opacity', 'themeSel', 'alertSound'].forEach(id => $(id).addEventListener('input', saveLocalPrefs));
+['cleanView', 'dClean'].forEach(id => $(id).addEventListener('change', e => {
+  try { localStorage.setItem('lmc-prefs', JSON.stringify({ ...prefs(), cleanView: e.target.checked })); } catch {}
+  loadLocalPrefs();
+  if (lines.length) renderLive();
+  if (detailMeeting) renderDetail();
+}));
 
 // ------------------------------------------------------------ built-in AI engine status (Settings)
 let aiPrev = null, aiPrevModel = null;
@@ -659,9 +728,8 @@ async function openMeeting(id, highlight) {
 }
 function renderDetail(highlight) {
   const box = $('dCaps'); box.innerHTML = '';
-  const only = $('dOnlyStars').checked;
-  detailMeeting.lines.filter(l => l.type === 'caption' && (!only || l.bookmarked))
-    .forEach(l => box.appendChild(lineEl(l, { meetingId: detailMeeting.id, highlight })));
+  renderCaps(box, detailMeeting.lines, { meetingId: detailMeeting.id, highlight, onlyStars: $('dOnlyStars').checked });
+  if (!highlight) box.scrollTop = 0;
   renderSpeakerBar($('dSpeakers'), detailMeeting.lines, detailMeeting.id);
   if (highlight) box.querySelector('mark')?.scrollIntoView({ block: 'center' });
 }

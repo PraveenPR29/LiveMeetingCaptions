@@ -11,43 +11,69 @@ import urllib.request
 from collections import Counter
 
 import llm_engine
+from transcript_view import MEETING_LABEL, MIC_LABEL, ai_lines
 
 SYSTEM = ("You are an expert meeting assistant. You only report what is actually said in the transcript. "
           "Never invent names, dates or tasks. Always answer in English, even if the transcript is in another "
           "language. Reply with ONLY valid JSON.")
 
-PROMPT = """Meeting transcript (each line: [time] speaker: text; "You" is the note-taker, other labels are participants: real names, "Speaker N" or "Others"):
+# The transcript given to the AI (transcript_view.ai_lines) is in time order, without the microphone copies of
+# meeting-audio speech and without bare acknowledgements ("mm", "ம்"). The stored transcript is never changed.
+LABELS = f"""How to read the speaker labels:
+- "Speaker N" or a person's name: a participant heard through the meeting audio. Two labels may still be the same
+  person (voice tracking is not perfect).
+- "{MEETING_LABEL}": meeting audio whose speaker is not known.
+- "{MIC_LABEL}": picked up by the note-taker's microphone. It may be the note-taker, a person near them, or
+  background talk that is not part of the meeting. Do NOT assume a "{MIC_LABEL}" line was said by the note-taker,
+  and do not treat unrelated background talk as meeting discussion.
+- "You": the note-taker (their voice was recognised).
+- "Nearby voice": someone near the note-taker who is not the note-taker."""
+
+RULES = f"""Only report what the transcript supports:
+- a decision only if it is clearly stated or agreed in the transcript;
+- an owner only if the transcript says who will do the task (a name, "Speaker N" or "You"); otherwise leave the
+  owner empty. Never use "{MIC_LABEL}" or "{MEETING_LABEL}" as an owner;
+- a deadline only if one is said; otherwise leave it empty;
+- put in "unclear" anything important that is missing or uncertain: a task with no clear owner, a speaker who
+  could not be identified, a sentence that looks misrecognised or cut off. Never fill a gap by guessing."""
+
+PROMPT = """Meeting transcript (each line: [time] speaker: text):
 ---
 {transcript}
 ---
+""" + LABELS + "\n" + RULES + """
 Return JSON with exactly these keys:
 {{"summary": "4-6 sentences: purpose of the meeting, main points discussed, outcome",
   "decisions": ["each decision or agreement that was made"],
-  "action_items": [{{"task": "what must be done", "owner": "person's name if mentioned, else empty", "due": "deadline if mentioned, else empty"}}],
-  "topics": ["3-6 short topic labels"]}}
-Use empty lists when there are no decisions or action items."""
+  "action_items": [{{"task": "what must be done", "owner": "who will do it if the transcript says so, else empty", "due": "deadline if mentioned, else empty"}}],
+  "topics": ["3-6 short topic labels"],
+  "unclear": ["important points that are missing or uncertain"]}}
+Use empty lists when there are no decisions, action items or unclear points."""
 
 ACTIONS_PROMPT = """Meeting transcript:
 ---
 {transcript}
 ---
+""" + LABELS + """
 List EVERY action item in this meeting. An action item is any task that a person said they WILL do
 ("I'll ...", "I will ..."), or was ASKED or ASSIGNED to do ("X, can you ...", "X needs to ...", "please ...").
 Go through the transcript line by line and do not skip any. If a speaker says "I'll" the owner is the
-person who was just asked, or the speaker label. Write each task as a short imperative phrase.
+person who was just asked, or the speaker label - but never "{mic}" or "{meeting}": leave the owner empty then.
+Write each task as a short imperative phrase.
 Only include work that still has to be DONE AFTER the meeting. Do NOT include: decisions or agreements
 (e.g. "we agreed to move the launch"), work that is already finished, or general discussion.
 Return JSON: {{"action_items": [{{"task": "...", "owner": "name or empty", "due": "deadline or empty"}}]}}"""
+ACTIONS_PROMPT = ACTIONS_PROMPT.replace("{mic}", MIC_LABEL).replace("{meeting}", MEETING_LABEL)
 
 MERGE_PROMPT = """Below are JSON summaries of consecutive parts of ONE long meeting, in order.
-Merge them into a single summary of the whole meeting. Remove duplicates, keep every distinct decision
-and action item.
+Merge them into a single summary of the whole meeting. Remove duplicates, keep every distinct decision,
+action item and unclear point. Do not add anything that is not in the parts.
 ---
 {parts}
 ---
 Return JSON with exactly these keys:
 {{"summary": "5-8 sentences covering the whole meeting", "decisions": ["..."],
-  "action_items": [{{"task": "...", "owner": "...", "due": "..."}}], "topics": ["..."]}}"""
+  "action_items": [{{"task": "...", "owner": "...", "due": "..."}}], "topics": ["..."], "unclear": ["..."]}}"""
 
 CHUNK_CHARS = 14000          # ~3.5k tokens per call, fits an 8k context with room for the answer
 NUM_CTX = 8192
@@ -86,13 +112,17 @@ def _parse_json(text):
         "decisions": [str(d).strip() for d in _as_list(data.get("decisions")) if str(d).strip()],
         "action_items": actions,
         "topics": [str(t).strip() for t in _as_list(data.get("topics")) if str(t).strip()],
+        "unclear": [str(u).strip() for u in _as_list(data.get("unclear")) if str(u).strip()],
     }
 
 
-def transcript_text(lines):
+def transcript_text(lines, settings=None):
+    """AI input: time order, display labels ("Microphone" unless the user's voice was recognised), without the
+    microphone copies of meeting-audio speech and without bare acknowledgements (transcript_view.ai_lines)."""
     return "\n".join(f"[{l['ts']}] {l['who']}: {l.get('translation') or l['text']}"
                      + (" (bookmarked as important)" if l.get("bookmarked") else "")
-                     for l in lines if l.get("type", "caption") == "caption")
+                     + (" (partly repeats another line)" if (l.get("dup") or {}).get("kind") == "partial" else "")
+                     for l in ai_lines(lines, settings))
 
 
 def _chunks(text, size=CHUNK_CHARS):
@@ -131,8 +161,10 @@ SUMMARY_TEXT_PROMPT = """Meeting transcript:
 ---
 {transcript}
 ---
+""" + LABELS + """
 Write a summary of this meeting in 3 to 5 full sentences of plain English: what the meeting was about, the main
-points discussed, and what was decided. Use people's names when they are mentioned. Do not use bullet points."""
+points discussed, and what was decided. Use people's names when they are mentioned. Only state what the transcript
+supports; say when something is unclear. Do not use bullet points."""
 
 
 def _ollama_plain(settings, prompt, max_tokens=300):
@@ -192,7 +224,8 @@ _NOT_NAMES = {"The", "We", "I", "You", "Okay", "Ok", "Please", "Also", "Good", "
               "Hello", "Morning", "Sounds", "One", "Others", "Speaker", "Monday", "Tuesday", "Wednesday",
               "Thursday", "Friday", "Saturday", "Sunday", "January", "February", "March", "April", "May", "June",
               "July", "August", "September", "October", "November", "December", "Anyone", "Everyone", "Team"}
-_GENERIC_OWNER = re.compile(r"^(|you|me|others?|unknown|none|n/?a|speaker \d+|team|everyone|we|i)$", re.I)
+_GENERIC_OWNER = re.compile(r"^(|you|me|others?|unknown|none|n/?a|speaker \d+|team|everyone|we|i|microphone|"
+                            r"meeting audio|nearby voice|unknown source)$", re.I)
 _DECISION_WORDS = re.compile(r"\b(decided|decide|agreed|agree|approved|confirmed|final|will go with|go with|moved?|"
                              r"postponed?|changed?|chose|choose|drop(ped)?|cancel(led)?|launch(ing)? on|instead)\b", re.I)
 
@@ -247,7 +280,9 @@ def _ground(out, lines):
             if not name and says_i_will and not _GENERIC_OWNER.match(src["who"]):
                 name = src["who"]                                   # "I'll fix it" said by a named speaker
             idx = caps.index(src)
-            if not name and says_i_will and idx > 0:                # "Ravi, can you…?"  ->  "Yes, I'll fix it"
+            unidentified = re.match(r"^(microphone|meeting audio|nearby voice|unknown source)$", src["who"], re.I)
+            if not name and says_i_will and idx > 0 and not unidentified:   # "Ravi, can you…?" -> "Yes, I'll fix it"
+                # (not for "Microphone" lines: whoever said "I'll" there is unknown, so it is no answer to a request)
                 name = _name_in(caps[idx - 1].get("translation") or caps[idx - 1]["text"])
             a["owner"] = name or ("" if _GENERIC_OWNER.match(owner) else owner)
         if not a.get("due"):
@@ -256,7 +291,7 @@ def _ground(out, lines):
                 a["task"] + " " + text, re.I)
             a["due"] = due.group(0) if due else ""
         # tidy the wording: "You will fix…", "Others, can you look into…?", "Anita, please book…" -> "Fix…", "Look into…", "Book…"
-        t = re.sub(r"^(You|Others|Speaker \d+)\s*[:,]\s*", "", a["task"])
+        t = re.sub(r"^(You|Others|Speaker \d+|Microphone|Meeting audio)\s*[:,]\s*", "", a["task"])
         lead = re.match(r"^([A-Z][a-z]{2,}),\s*(please\s+|can you\s+|could you\s+)?", t)
         if lead and lead.group(1) not in _NOT_NAMES:
             a["owner"] = a.get("owner") or lead.group(1)
@@ -352,7 +387,8 @@ def _rule_based(lines):
         if ACTION_PAT.search(t):
             due = DUE_PAT.search(t)
             owner = re.match(r"^\s*([A-Z][a-z]+)\s+(will|to|needs|has|should|must)\b", t)
-            actions.append({"task": t, "owner": owner.group(1) if owner else l["who"],
+            who = "" if _GENERIC_OWNER.match(l["who"]) and l["who"] != "You" else l["who"]
+            actions.append({"task": t, "owner": owner.group(1) if owner else who,
                             "due": due.group(0) if due else ""})
         if DECISION_PAT.search(t):
             decisions.append(t)
@@ -374,7 +410,8 @@ def summarize(lines, settings):
     if not any(l.get("type", "caption") == "caption" for l in lines):
         return {"summary": "No speech was captured.", "decisions": [], "action_items": [], "topics": [],
                 "engine": "none"}
-    transcript = transcript_text(lines)
+    transcript = transcript_text(lines, settings)
+    lines = ai_lines(lines, settings)          # copies: grounding and the built-in summary see the same lines
     errors = []
     local = llm_engine.ready()
     if local:

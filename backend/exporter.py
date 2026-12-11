@@ -1,18 +1,23 @@
-"""Export a meeting as TXT, SRT, Markdown, JSON or DOCX (DOCX written by hand: no lxml needed)."""
+"""Export a meeting as TXT, SRT, Markdown, JSON or DOCX (DOCX written by hand: no lxml needed).
+
+Exports are the full raw transcript (every line, recognised text unchanged), in order of when the speech started.
+JSON is the stored meeting exactly as saved."""
 import io
 import json
 import zipfile
 from xml.sax.saxutils import escape
 
+from transcript_view import display_who, ordered
+
 
 def _caps(m):
-    return [l for l in m["lines"] if l.get("type", "caption") == "caption"]
+    return ordered(m["lines"])
 
 
 def _line_text(l):
     star = "★ " if l.get("bookmarked") else ""
     tr = f"\n    → {l['translation']}" if l.get("translation") else ""
-    return f"[{l['ts']}] {star}{l['who']} ({l.get('language', '?')}): {l['text']}{tr}"
+    return f"[{l['ts']}] {star}{display_who(l)} ({l.get('language', '?')}): {l['text']}{tr}"
 
 
 def _summary_text(m):
@@ -25,6 +30,8 @@ def _summary_text(m):
     if s.get("action_items"):
         out += ["ACTION ITEMS"] + [f"- {a.get('task')}  (owner: {a.get('owner', '?')}"
                                    f"{', due: ' + a['due'] if a.get('due') else ''})" for a in s["action_items"]] + [""]
+    if s.get("unclear"):
+        out += ["UNCLEAR OR NOT STATED"] + [f"- {u}" for u in s["unclear"]] + [""]
     return "\n".join(out)
 
 
@@ -51,10 +58,12 @@ def to_md(m):
             out += ["## Action items"] + [f"- [ ] {a.get('task')} — **{a.get('owner', '?')}**"
                                           f"{' (due ' + a['due'] + ')' if a.get('due') else ''}"
                                           for a in s["action_items"]] + [""]
+        if s.get("unclear"):
+            out += ["## Unclear or not stated"] + [f"- {u}" for u in s["unclear"]] + [""]
     out += ["## Transcript", ""]
     for l in _caps(m):
         star = "⭐ " if l.get("bookmarked") else ""
-        out.append(f"`{l['ts']}` {star}**{l['who']}:** {l['text']}" +
+        out.append(f"`{l['ts']}` {star}**{display_who(l)}:** {l['text']}" +
                    (f"  \n&nbsp;&nbsp;&nbsp;_→ {l['translation']}_" if l.get("translation") else ""))
     return "\n".join(out)
 
@@ -71,7 +80,7 @@ def to_srt(m):
     for i, l in enumerate(caps):
         end = l.get("t_end") or (caps[i + 1]["t"] if i + 1 < len(caps) else l["t"] + 3)
         text = l.get("translation") or l["text"]
-        out.append(f"{i + 1}\n{_srt_time(l['t'])} --> {_srt_time(end)}\n{l['who']}: {text}\n")
+        out.append(f"{i + 1}\n{_srt_time(l['t'])} --> {_srt_time(end)}\n{display_who(l)}: {text}\n")
     return "\n".join(out)
 
 
@@ -101,9 +110,12 @@ def to_docx(m):
             body.append(_p("Action items", bold=True, size=28))
             body += [_p(f"☐ {a.get('task')} — {a.get('owner', '?')}" + (f" (due {a['due']})" if a.get("due") else ""))
                      for a in s["action_items"]]
+        if s.get("unclear"):
+            body.append(_p("Unclear or not stated", bold=True, size=28))
+            body += [_p("• " + u) for u in s["unclear"]]
     body.append(_p("Transcript", bold=True, size=28))
     for l in _caps(m):
-        body.append(_p(("★ " if l.get("bookmarked") else "") + f"[{l['ts']}] {l['who']}: {l['text']}",
+        body.append(_p(("★ " if l.get("bookmarked") else "") + f"[{l['ts']}] {display_who(l)}: {l['text']}",
                        color="B45309" if l.get("bookmarked") else None))
         if l.get("translation"):
             body.append(_p("    → " + l["translation"], color="555555"))

@@ -46,6 +46,10 @@ DEFAULTS = {
     # names / technical terms: boosted in decoding only when actually spoken (Parakeet), prompt for Whisper
     "custom_words": "MT5, MetaTrader, PostgreSQL, Python, API, Redis, WebSocket, Kubernetes, Forex, Leverage, "
                     "Margin, Liquidity, Commission, Withdrawal, Deposit",
+    # Duplicates: the same speech heard by the microphone AND the meeting audio (dedupe.py). Both lines are kept;
+    # the copy is marked and folded in the clean view. duplicate_params overrides dedupe.PARAMS, e.g. {"max_lag_s": 2}
+    "duplicate_detection": True,
+    "duplicate_params": {},
     # Speakers
     "speaker_names": True,       # tell speakers apart (Speaker 1, Speaker 2...)
     "remember_voices": True,     # remember renamed voices for future meetings (stored in voices.json)

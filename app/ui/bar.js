@@ -7,7 +7,7 @@ const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '
 const SPK_COLORS = ['#60a5fa', '#f59e0b', '#c084fc', '#2dd4bf', '#fb7185', '#a3e635', '#f472b6', '#38bdf8'];
 function spkColor(l) {
   const sid = l.speaker || (l.source === 'mic' ? 'you' : 'others');
-  if (sid === 'you') return '#4ade80';
+  if (sid === 'you' || sid === 'mic') return '#4ade80';
   if (sid === 'others') return '#38bdf8';
   const n = parseInt(String(sid).replace(/\D/g, ''), 10) || 0;
   return SPK_COLORS[(n - 1 + SPK_COLORS.length) % SPK_COLORS.length];
@@ -82,7 +82,7 @@ function lineHTML(l, cls = '') {
   let main = l.text, sub = '';
   if (l.translation && P.show === 'en') main = l.translation;
   if (l.translation && P.show === 'both') sub = `<span class="tr">${hl(l.translation)}</span>`;
-  return `<div class="ln ${cls} ${kws.length ? 'alert' : ''}"><span class="who" style="color:${spkColor(l)}">${esc(l.who)}</span>` +
+  return `<div class="ln ${cls} ${kws.length ? 'alert' : ''}"><span class="who" style="color:${spkColor(l)}">${esc(TV.whoLabel(l))}</span>` +
     `<span class="txt">${hl(main)}</span>${sub}</div>`;
 }
 
@@ -91,7 +91,12 @@ function render() {
   if (!running && !finals.length) {
     html = `<div class="msg">Captions are off · <kbd>Ctrl+Alt+S</kbd> start · <kbd>Ctrl+Alt+T</kbd> full window</div>`;
   } else {
-    const show = finals.slice(-(partial ? Math.max(1, P.lines - 1) : P.lines));
+    // start-time order; with the main window's clean view on, the microphone's copy of meeting-audio speech is hidden
+    let clean = true;
+    try { clean = JSON.parse(localStorage.getItem('lmc-prefs') || '{}').cleanView !== false; } catch {}
+    const ids = new Set(finals.map(l => l.id));
+    const list = TV.sortLines(finals).filter(l => !(clean && l.dup?.kind === 'full' && ids.has(l.dup.of)));
+    const show = list.slice(-(partial ? Math.max(1, P.lines - 1) : P.lines));
     html = show.map((l, i) => lineHTML(l, i < show.length - 1 || partial ? 'old' : '')).join('');
     if (partial) html += lineHTML(partial, 'partial');
     if (!html) html = `<div class="msg">Listening…</div>`;

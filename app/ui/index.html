@@ -85,6 +85,7 @@
     </select>
     <button id="exportBtn">⬇ Export</button>
     <button id="summaryBtn" title="AI summary, decisions & action items">✨ Summary</button>
+    <label class="toggle" title="Clean view: fold the microphone's copies of meeting-audio speech and short acknowledgements (mm, ம், yeah). Nothing is deleted: click a folded item to see it. Copy and Export always contain every line."><input type="checkbox" id="cleanView"> 🧹 Clean</label>
     <span class="sp"></span>
     <small id="stats">0 lines</small>
   </footer>
@@ -110,6 +111,7 @@
       <button id="dSummary">✨ Summary</button>
       <button id="dAssistBtn">💬 Ask</button>
       <label class="toggle"><input type="checkbox" id="dOnlyStars"> ⭐ only</label>
+      <label class="toggle" title="Clean view: fold the microphone's copies of meeting-audio speech and short acknowledgements. Nothing is deleted: click a folded item to see it."><input type="checkbox" id="dClean"> 🧹 Clean</label>
     </div>
     <div class="speakers hidden" id="dSpeakers"></div>
     <div class="summary hidden" id="dSummaryBox"></div>
@@ -256,6 +258,7 @@
 
 <div class="popover hidden" id="spkPop"></div>
 <div class="toast" id="toast"></div>
+<script src="transcript_view.js"></script>
 <script src="app.js"></script>
 </body>
 </html>
