@@ -3,7 +3,7 @@
 All accuracy numbers are from the benchmark in `benchmarks/` (public research recordings unless stated);
 real-meeting accuracy remains to be measured with your own recordings.
 
-## Unreleased – Transcript quality Phase 1 (branch `transcript-quality-p1`, not built yet)
+## 1.4.3 – Transcript quality Phase 1 (candidate build; not yet installed on the working PC)
 
 From `docs/MEETING_QUALITY_AUDIT_2026-12-11.md`. Presentation and labelling only: speech models, audio capture and the
 recognised text are unchanged, and no stored line is ever deleted or rewritten.
