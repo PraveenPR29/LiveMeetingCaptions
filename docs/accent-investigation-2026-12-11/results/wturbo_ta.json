@@ -1,0 +1,348 @@
+{
+ "spec": "whisper:large-v3-turbo:ta",
+ "load_s": 2.54,
+ "ram_before_mb": 0,
+ "ram_loaded_mb": 0,
+ "sets": {
+  "switch_ta_en": {
+   "clips": [
+    {
+     "audio": "switch_000.wav",
+     "reference": "குர்திஷ் தேசியவாத படையால் நகரத்தின் துர்கோமென் சமூகம் தவறாக பயன்படுத்தப்படுவதை IF YOU HAVEN'T GOT IT IT'S ON COGNATE",
+     "language": "ta+en",
+     "segments": [
+      {
+       "language": "ta",
+       "reference": "குர்திஷ் தேசியவாத படையால் நகரத்தின் துர்கோமென் சமூகம் தவறாக பயன்படுத்தப்படுவதை"
+      },
+      {
+       "language": "en",
+       "reference": "IF YOU HAVEN'T GOT IT IT'S ON COGNATE"
+      }
+     ],
+     "hypothesis": "குருத்திஸ் தேசியவாத படையால் நகரத்தின் துர்க்கோம் என் சம்முகம் தவராக பயன்படித்த படுவதை",
+     "hyp_language": "ta",
+     "avg_logprob": -0.2381114478543546,
+     "words": null,
+     "seconds": 7.197,
+     "cpu_seconds": 136.422,
+     "audio_seconds": 8.34
+    },
+    {
+     "audio": "switch_001.wav",
+     "reference": "அனுப்பப்படும் படைகளின் முதல் பிரிவினருக்கு கூறப்பட்டது AND THAT WAY IF THEY KNOW SPECIFICALLY WHICH MEANING IT IS THEN THAT'LL SAVE THE TIME",
+     "language": "ta+en",
+     "segments": [
+      {
+       "language": "ta",
+       "reference": "அனுப்பப்படும் படைகளின் முதல் பிரிவினருக்கு கூறப்பட்டது"
+      },
+      {
+       "language": "en",
+       "reference": "AND THAT WAY IF THEY KNOW SPECIFICALLY WHICH MEANING IT IS THEN THAT'LL SAVE THE TIME"
+      }
+     ],
+     "hypothesis": "அனுப்பப்படும் படைகளின் முதல் பிரிவினருக்கு கூறப்பட்டது",
+     "hyp_language": "ta",
+     "avg_logprob": -0.10440030164318159,
+     "words": null,
+     "seconds": 6.036,
+     "cpu_seconds": 114.578,
+     "audio_seconds": 8.18
+    },
+    {
+     "audio": "switch_002.wav",
+     "reference": "அமெரிக்க ஆக்கிரமிப்பு படைகள் வெளியேறும் வரை கிளர்ச்சிக்காரர்களை காத்திருக்கச் செய்துவிடாதா என்று கேட்டனர் OH OKAY SO NOT THE ACTUAL ONE BUT A COPY OF IT",
+     "language": "ta+en",
+     "segments": [
+      {
+       "language": "ta",
+       "reference": "அமெரிக்க ஆக்கிரமிப்பு படைகள் வெளியேறும் வரை கிளர்ச்சிக்காரர்களை காத்திருக்கச் செய்துவிடாதா என்று கேட்டனர்"
+      },
+      {
+       "language": "en",
+       "reference": "OH OKAY SO NOT THE ACTUAL ONE BUT A COPY OF IT"
+      }
+     ],
+     "hypothesis": "அமெரிக்கா ஆக்கரம்பு படைகள் வெளியேரும் வரை கிலைச்சிக்காரர்களை காத்திருக்க செய்து விடாதா. என்று கேட்டனர்",
+     "hyp_language": "ta",
+     "avg_logprob": -0.2093574985758298,
+     "words": null,
+     "seconds": 8.045,
+     "cpu_seconds": 152.703,
+     "audio_seconds": 9.94
+    },
+    {
+     "audio": "switch_003.wav",
+     "reference": "இதில் பிறரை அவமதிக்கும் இழிசொற்களை கூறவேண்டும் என்ற கருத்து சிறிதும் கிடையாது NO YOU CAN DO YOU CAN DO SEARCH WITHOUT T. F. I. D. F. YOU JUST CAN'T RANK THE SEARCH",
+     "language": "ta+en",
+     "segments": [
+      {
+       "language": "ta",
+       "reference": "இதில் பிறரை அவமதிக்கும் இழிசொற்களை கூறவேண்டும் என்ற கருத்து சிறிதும் கிடையாது"
+      },
+      {
+       "language": "en",
+       "reference": "NO YOU CAN DO YOU CAN DO SEARCH WITHOUT T. F. I. D. F. YOU JUST CAN'T RANK THE SEARCH"
+      }
+     ],
+     "hypothesis": "இதில் பிரரை அவமதிக்கும் இலி சொட்கலை கூற வேண்டும் என்ற கருத்து சிரிதும் கெடையாது.",
+     "hyp_language": "ta",
+     "avg_logprob": -0.22329963696621624,
+     "words": null,
+     "seconds": 7.038,
+     "cpu_seconds": 133.016,
+     "audio_seconds": 9.38
+    },
+    {
+     "audio": "switch_004.wav",
+     "reference": "ஈரான் பிரச்சினையை பொறுத்தவரை அந்நாடு ஆயுதம் தயாரிக்கக் கூடிய தரமுடைய யூரேனியத்தை YEAH BUT IT WOULD BE USEFUL IF YOU YEAH",
+     "language": "ta+en",
+     "segments": [
+      {
+       "language": "ta",
+       "reference": "ஈரான் பிரச்சினையை பொறுத்தவரை அந்நாடு ஆயுதம் தயாரிக்கக் கூடிய தரமுடைய யூரேனியத்தை"
+      },
+      {
+       "language": "en",
+       "reference": "YEAH BUT IT WOULD BE USEFUL IF YOU YEAH"
+      }
+     ],
+     "hypothesis": "இறன் பிரச்சினையை பொருத்தவரை அன்னாடு ஆயிதம் தயாரிக்க கூடிய தரமுடைய யுரேணியத்தை",
+     "hyp_language": "ta",
+     "avg_logprob": -0.23456085254937145,
+     "words": null,
+     "seconds": 7.273,
+     "cpu_seconds": 137.922,
+     "audio_seconds": 11.23
+    },
+    {
+     "audio": "switch_005.wav",
+     "reference": "வேற்று நாட்டாரிடம் தனது நாட்டுக்கு வெற்றி ஏற்படும் வண்ணம் செய்தி உரைத்திடும் தூதுவன் AND SO THE F SO THE IN YEAH",
+     "language": "ta+en",
+     "segments": [
+      {
+       "language": "ta",
+       "reference": "வேற்று நாட்டாரிடம் தனது நாட்டுக்கு வெற்றி ஏற்படும் வண்ணம் செய்தி உரைத்திடும் தூதுவன்"
+      },
+      {
+       "language": "en",
+       "reference": "AND SO THE F SO THE IN YEAH"
+      }
+     ],
+     "hypothesis": "வேற்று நாட்டாரிடம் தனது நாட்டுக்கு வேற்று ஏற்படும் வண்ணம் செய்தி உரைத்திடும் தூதுவன்",
+     "hyp_language": "ta",
+     "avg_logprob": -0.11416800316012661,
+     "words": null,
+     "seconds": 7.413,
+     "cpu_seconds": 141.094,
+     "audio_seconds": 8.57
+    },
+    {
+     "audio": "switch_006.wav",
+     "reference": "அழுத்தங்களுக்கு பின்னர் ஈராக்கை அமெரிக்கா ஆக்கிரமிப்பதை ஆதரிக்கும் ஈராக் அரசியல் IT'S PRETTY CRUDE ANYWAY BUT IT'S JUST LOOKING FOR UM",
+     "language": "ta+en",
+     "segments": [
+      {
+       "language": "ta",
+       "reference": "அழுத்தங்களுக்கு பின்னர் ஈராக்கை அமெரிக்கா ஆக்கிரமிப்பதை ஆதரிக்கும் ஈராக் அரசியல்"
+      },
+      {
+       "language": "en",
+       "reference": "IT'S PRETTY CRUDE ANYWAY BUT IT'S JUST LOOKING FOR UM"
+      }
+     ],
+     "hypothesis": "அல்லுத்தங்களுக்கு பின்னர் ஈராக்கை அமரிக்கா ஆக்கிரமைப்பதை ஆதேரிக்கும் ஈராக் அரசியல் கேட்டும்",
+     "hyp_language": "ta",
+     "avg_logprob": -0.27231879029696915,
+     "words": null,
+     "seconds": 7.704,
+     "cpu_seconds": 146.312,
+     "audio_seconds": 8.81
+    },
+    {
+     "audio": "switch_007.wav",
+     "reference": "தொழிலாள வர்க்கம் மற்றும் இளைஞர்கள் உருவாக்கிய தீவிர இயக்கம் வெடித்து சிதறி OR A SWITCH BOARD THAT COMES UP THAT'S JUST A BLANK FORM LIKE THAT WITH SOME BUTTONS ON",
+     "language": "ta+en",
+     "segments": [
+      {
+       "language": "ta",
+       "reference": "தொழிலாள வர்க்கம் மற்றும் இளைஞர்கள் உருவாக்கிய தீவிர இயக்கம் வெடித்து சிதறி"
+      },
+      {
+       "language": "en",
+       "reference": "OR A SWITCH BOARD THAT COMES UP THAT'S JUST A BLANK FORM LIKE THAT WITH SOME BUTTONS ON"
+      }
+     ],
+     "hypothesis": "தொளிலால வர்க்கம் மட்சும் இலைய்னிர்கள் உருவாக்கிய தீ விரையக்கம் வேடித்து சிதரி",
+     "hyp_language": "ta",
+     "avg_logprob": -0.2913468169129413,
+     "words": null,
+     "seconds": 7.268,
+     "cpu_seconds": 138.0,
+     "audio_seconds": 10.61
+    },
+    {
+     "audio": "switch_008.wav",
+     "reference": "யுத்தத்திற்கு முழுமையாக ஆதரவளிக்கும் ஐலண்ட் பத்திரிகை உயிரிழந்த JUST WE HAVE TO YEAH WHILE WE'RE DEBUGGING WE'LL PROBABLY BE GETTING SICK OF IT",
+     "language": "ta+en",
+     "segments": [
+      {
+       "language": "ta",
+       "reference": "யுத்தத்திற்கு முழுமையாக ஆதரவளிக்கும் ஐலண்ட் பத்திரிகை உயிரிழந்த"
+      },
+      {
+       "language": "en",
+       "reference": "JUST WE HAVE TO YEAH WHILE WE'RE DEBUGGING WE'LL PROBABLY BE GETTING SICK OF IT"
+      }
+     ],
+     "hypothesis": "ஏத்தத்திற்கு முழுமையாக ஆதரவளிக்கும் ஐலன் பத்திற்கை உயிரிலந்த விட்டும்",
+     "hyp_language": "ta",
+     "avg_logprob": -0.45461421639122296,
+     "words": null,
+     "seconds": 6.906,
+     "cpu_seconds": 131.203,
+     "audio_seconds": 9.84
+    },
+    {
+     "audio": "switch_009.wav",
+     "reference": "செருக்கும் மதமும் கோபமும் காமமும் ஆகிய குற்றங்கள் இல்லாதவருடைய SO IF YOU'RE LOOKING FOR WIRELESS WIRED WIRE BLAH BLAH BLAH YOU DO WIRE WITH A STAR AND UM NO",
+     "language": "ta+en",
+     "segments": [
+      {
+       "language": "ta",
+       "reference": "செருக்கும் மதமும் கோபமும் காமமும் ஆகிய குற்றங்கள் இல்லாதவருடைய"
+      },
+      {
+       "language": "en",
+       "reference": "SO IF YOU'RE LOOKING FOR WIRELESS WIRED WIRE BLAH BLAH BLAH YOU DO WIRE WITH A STAR AND UM NO"
+      }
+     ],
+     "hypothesis": "செருக்கும் மதமும் கோபமும் காமமும் ஆகிய குற்றங்கள் இல்லாத வருடையே",
+     "hyp_language": "ta",
+     "avg_logprob": -0.15200780142289919,
+     "words": null,
+     "seconds": 6.366,
+     "cpu_seconds": 120.953,
+     "audio_seconds": 11.99
+    },
+    {
+     "audio": "switch_010.wav",
+     "reference": "போராளிகளைக் கையாளுவதற்கு போதுமான சட்டங்கள் அங்கு இருக்கின்றன என்று கருதுகின்றன NO JUST AFTER S. P. TWO",
+     "language": "ta+en",
+     "segments": [
+      {
+       "language": "ta",
+       "reference": "போராளிகளைக் கையாளுவதற்கு போதுமான சட்டங்கள் அங்கு இருக்கின்றன என்று கருதுகின்றன"
+      },
+      {
+       "language": "en",
+       "reference": "NO JUST AFTER S. P. TWO"
+      }
+     ],
+     "hypothesis": "போராளிகளை கையாளுவதுக்கு போதுமான சட்டங்கள் அங்கு இருக்கின்றன என்று கருதுகின்றன",
+     "hyp_language": "ta",
+     "avg_logprob": -0.16286870719737967,
+     "words": null,
+     "seconds": 6.778,
+     "cpu_seconds": 127.859,
+     "audio_seconds": 8.44
+    },
+    {
+     "audio": "switch_011.wav",
+     "reference": "அவர்களின் முக்கிய கோரிக்கை மேற்கத்திய அரசாங்கங்கள் மற்றும் THIS IS GOOD BUT IF YOU WANNA SEARCH A SEARCH IF YOU WANNA LOOK FOR ONE MEETING AND JUST LOOK AT IT THEN THAT'S FINE",
+     "language": "ta+en",
+     "segments": [
+      {
+       "language": "ta",
+       "reference": "அவர்களின் முக்கிய கோரிக்கை மேற்கத்திய அரசாங்கங்கள் மற்றும்"
+      },
+      {
+       "language": "en",
+       "reference": "THIS IS GOOD BUT IF YOU WANNA SEARCH A SEARCH IF YOU WANNA LOOK FOR ONE MEETING AND JUST LOOK AT IT THEN THAT'S FINE"
+      }
+     ],
+     "hypothesis": "அவர்களின் முக்கிய கோரிக்கை மேர்க்கத்திய அரசாங்கள் மட்சும்",
+     "hyp_language": "ta",
+     "avg_logprob": -0.12142173488624394,
+     "words": null,
+     "seconds": 6.497,
+     "cpu_seconds": 124.234,
+     "audio_seconds": 10.06
+    },
+    {
+     "audio": "switch_012.wav",
+     "reference": "ஐக்கிய நாடுகள் சபையை தலையிட கோருவதும் அவற்றை இஸ்ரேல் SO YEAH THE PROBABLY PROBABLY TERM FREQUENCY",
+     "language": "ta+en",
+     "segments": [
+      {
+       "language": "ta",
+       "reference": "ஐக்கிய நாடுகள் சபையை தலையிட கோருவதும் அவற்றை இஸ்ரேல்"
+      },
+      {
+       "language": "en",
+       "reference": "SO YEAH THE PROBABLY PROBABLY TERM FREQUENCY"
+      }
+     ],
+     "hypothesis": "ஐக்கியனாடுகள் சபயை தலையிட கோருவதும் அவற்ற இஸ்ரேல் மேல் மேல் ம",
+     "hyp_language": "ta",
+     "avg_logprob": -0.4741374142637307,
+     "words": null,
+     "seconds": 6.194,
+     "cpu_seconds": 117.594,
+     "audio_seconds": 8.51
+    },
+    {
+     "audio": "switch_013.wav",
+     "reference": "வெளியேற்றப்பட்டதின் பத்தாவது ஆண்டு நிறைவு நாள் ஆகஸ்ட் இருபத்தி மூன்று ஆகும் WE CAN DO ALL OF THAT WITHOUT EVEN EVER GOING ANYWHERE NEAR LOADING UP A",
+     "language": "ta+en",
+     "segments": [
+      {
+       "language": "ta",
+       "reference": "வெளியேற்றப்பட்டதின் பத்தாவது ஆண்டு நிறைவு நாள் ஆகஸ்ட் இருபத்தி மூன்று ஆகும்"
+      },
+      {
+       "language": "en",
+       "reference": "WE CAN DO ALL OF THAT WITHOUT EVEN EVER GOING ANYWHERE NEAR LOADING UP A"
+      }
+     ],
+     "hypothesis": "வெளியேற்றப்பட்டதின் பத்தாவது ஆண்டு நிறைவுனால் ஆகஸ்ட் 23 ஆகும்",
+     "hyp_language": "ta",
+     "avg_logprob": -0.2319649469098766,
+     "words": null,
+     "seconds": 6.584,
+     "cpu_seconds": 124.984,
+     "audio_seconds": 10.16
+    },
+    {
+     "audio": "switch_014.wav",
+     "reference": "இளையராஜா இசையமைத்த பாரதி பாடல்களைவிட ஏதேனும் ஒரு அம்சத்திலாவது WHAT DOES NOM ACTUALLY STAND FOR",
+     "language": "ta+en",
+     "segments": [
+      {
+       "language": "ta",
+       "reference": "இளையராஜா இசையமைத்த பாரதி பாடல்களைவிட ஏதேனும் ஒரு அம்சத்திலாவது"
+      },
+      {
+       "language": "en",
+       "reference": "WHAT DOES NOM ACTUALLY STAND FOR"
+      }
+     ],
+     "hypothesis": "இலையராஜா இசையமைத்த பாரதி பாடல்களை விடேனும் ஒரு அம்சத்திலாவது",
+     "hyp_language": "ta",
+     "avg_logprob": -0.315311531886605,
+     "words": null,
+     "seconds": 6.498,
+     "cpu_seconds": 123.844,
+     "audio_seconds": 8.09
+    }
+   ],
+   "audio_s": 142.2,
+   "wall_s": 103.8,
+   "cpu_s": 1970.7,
+   "RTF": 0.73,
+   "cpu_cores_busy": 19.0
+  }
+ },
+ "ram_peak_mb": 0
+}

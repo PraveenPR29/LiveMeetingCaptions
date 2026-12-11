@@ -1,0 +1,79 @@
+{
+ "substitutions_content_words": [
+  [
+   "kadai",
+   "கணய"
+  ],
+  [
+   "specials",
+   "auspicious"
+  ],
+  [
+   "lasagna",
+   "lasagna's"
+  ],
+  [
+   "kinds",
+   "kind"
+  ],
+  [
+   "took",
+   "to"
+  ],
+  [
+   "wanna",
+   "want to"
+  ]
+ ],
+ "oracle_vocabulary": [
+  "kadai",
+  "kinds",
+  "lasagna",
+  "specials",
+  "took",
+  "wanna"
+ ],
+ "A_edacc": {
+  "plain": [
+   0.07378640776699029,
+   0.048198636806231744
+  ],
+  "with_oracle_vocab": [
+   0.07378640776699029,
+   0.048198636806231744
+  ],
+  "recovered_words": [],
+  "new_false_insertions": 0,
+  "decode_s_plain": 1.53,
+  "decode_s_biased": 3.08,
+  "changed": []
+ },
+ "B_mile_tamil": {
+  "vocab_size": 29,
+  "plain": [
+   0.055757575757575756,
+   0.03350970017636684
+  ],
+  "with_vocab": [
+   0.055757575757575756,
+   0.03350970017636684
+  ],
+  "decode_s_plain": 1.34,
+  "decode_s_biased": 2.81,
+  "changed": []
+ },
+ "B_switch_ta_en": {
+  "vocab_size": 29,
+  "plain": [
+   0.10130718954248366,
+   0.09581749049429658
+  ],
+  "with_vocab": [
+   0.10130718954248366,
+   0.09581749049429658
+  ],
+  "decode_s_plain": 1.32,
+  "decode_s_biased": 2.8,
+  "changed": []
+ }
+}
